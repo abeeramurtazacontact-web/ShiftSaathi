@@ -13,6 +13,7 @@ import {
   RotateCcw,
   Sparkles,
   Truck,
+  Wand2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -33,23 +34,48 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from "@/components/ui/tabs";
 import { EstimateResult } from "@/components/estimate-result";
+import { useLanguage } from "@/components/language-provider";
 import { generateEstimateAction } from "@/app/actions/moves";
 import { CITY_NAMES, estimateDistanceKm } from "@/lib/cities";
+import { buildExampleText, parseMoveText } from "@/lib/parse";
 import { DEFAULT_ITEMS_BY_TYPE, FLAT_CATALOG, ITEM_CATEGORIES } from "@/lib/items";
-import { cn, formatDate, formatPKR } from "@/lib/utils";
+import type { TKey } from "@/lib/i18n";
+import { cn, formatDate } from "@/lib/utils";
 import { MOVE_TYPES, type CostEstimate, type MoveItem, type MoveType } from "@/types";
 
 const STEPS = [
-  { title: "Route", icon: MapPin },
-  { title: "Move details", icon: Truck },
-  { title: "Items", icon: Boxes },
-  { title: "Options", icon: CalendarClock },
+  { key: "form.step0.title" as TKey, icon: MapPin },
+  { key: "form.step1.title" as TKey, icon: Truck },
+  { key: "form.step2.title" as TKey, icon: Boxes },
+  { key: "form.step3.title" as TKey, icon: CalendarClock },
+];
+
+const STEP_META: { title: TKey; sub: TKey }[] = [
+  { title: "form.step0.title", sub: "form.step0.sub" },
+  { title: "form.step1.title", sub: "form.step1.sub" },
+  { title: "form.step2.title", sub: "form.step2.sub" },
+  { title: "form.step3.title", sub: "form.step3.sub" },
 ];
 
 const CATEGORY_OF: Record<string, string> = Object.fromEntries(
   FLAT_CATALOG.map((i) => [i.name, i.category])
 );
+
+/** Maps the parser's English labels to translation keys. */
+const PARSED_LABEL_KEY: Record<string, TKey> = {
+  From: "parsed.from",
+  To: "parsed.to",
+  "Move type": "parsed.type",
+  Floors: "parsed.floors",
+  Lift: "parsed.lift",
+  Items: "parsed.items",
+};
 
 export interface MoveFormInitial {
   id?: string;
@@ -65,40 +91,25 @@ export interface MoveFormInitial {
 
 const todayISO = () => new Date().toISOString().split("T")[0];
 
-function StepHeading({ step }: { step: number }) {
-  const copy = [
-    {
-      title: "Where are you moving?",
-      subtitle: "Choose your current city and destination.",
-    },
-    {
-      title: "What kind of move is it?",
-      subtitle: "This helps us size the right vehicle and crew.",
-    },
-    {
-      title: "What are you moving?",
-      subtitle: "Pick items from the catalogue or add your own.",
-    },
-    {
-      title: "A few last details",
-      subtitle: "These fine-tune your estimate and plan.",
-    },
-  ][step];
-  return (
-    <div>
-      <h2 className="text-2xl font-bold tracking-tight">{copy.title}</h2>
-      <p className="mt-1.5 text-sm text-muted-foreground">{copy.subtitle}</p>
-    </div>
-  );
-}
-
 export function MoveForm({
   isSignedIn,
   initial,
+  autoExample = false,
 }: {
   isSignedIn: boolean;
   initial?: MoveFormInitial;
+  autoExample?: boolean;
 }) {
+  const { t, lang } = useLanguage();
+  const [mode, setMode] = React.useState<"describe" | "questions">(
+    autoExample ? "questions" : initial ? "questions" : "describe"
+  );
+  const [description, setDescription] = React.useState("");
+  const [parsedSummary, setParsedSummary] = React.useState<
+    { label: string; value: string }[] | null
+  >(null);
+  const [pendingAuto, setPendingAuto] = React.useState(autoExample);
+  const [aiOffline, setAiOffline] = React.useState(false);
   const [step, setStep] = React.useState(0);
   const [fromCity, setFromCity] = React.useState(initial?.fromCity ?? "");
   const [toCity, setToCity] = React.useState(initial?.toCity ?? "");
@@ -193,19 +204,95 @@ export function MoveForm({
       });
       return next;
     });
-    toast.success(`Added ${suggestions.length} suggested items`);
+    toast.success(t("form.items.added"));
   }
 
   function addCustom() {
     const name = customName.trim();
     if (!name) return;
     if (selected[name]) {
-      toast.info("That item is already in your list");
+      toast.info(t("form.items.duplicate"));
       return;
     }
     setSelected((prev) => ({ ...prev, [name]: 1 }));
     setCustomName("");
   }
+
+  /** Read a one-line description and fill the structured form with what we find. */
+  function applyDescription() {
+    const text = description.trim();
+    if (!text) {
+      toast.error(t("form.describe.empty"));
+      return;
+    }
+    const parsed = parseMoveText(text);
+    if (parsed.fromCity) setFromCity(parsed.fromCity);
+    if (parsed.toCity) setToCity(parsed.toCity);
+    if (parsed.fromCity && parsed.toCity) {
+      setDistanceKm(estimateDistanceKm(parsed.fromCity, parsed.toCity));
+      setDistanceTouched(false);
+    }
+    if (parsed.moveType) setMoveType(parsed.moveType);
+    if (parsed.floors !== undefined) setFloors(parsed.floors);
+    if (parsed.hasElevator !== undefined) setHasElevator(parsed.hasElevator);
+    if (parsed.needPacking !== undefined) setNeedPacking(parsed.needPacking);
+    if (parsed.needInsurance !== undefined) setNeedInsurance(parsed.needInsurance);
+    if (parsed.itemNames.length > 0) {
+      setSelected((prev) => {
+        const next = { ...prev };
+        parsed.itemNames.forEach((name) => {
+          if (!next[name]) next[name] = 1;
+        });
+        return next;
+      });
+    }
+    setParsedSummary(parsed.matched.length > 0 ? parsed.matched : null);
+    setMode("questions");
+    if (parsed.missing.length > 0) {
+      toast.info(t("form.describe.parsedMissing"));
+    } else {
+      toast.success(t("form.describe.parsed"));
+    }
+  }
+
+  /** Prefill a realistic move and run it — used by "Try an example". */
+  function applyExample() {
+    const from = "Lahore";
+    const to = "Islamabad";
+    setFromCity(from);
+    setToCity(to);
+    setDistanceKm(estimateDistanceKm(from, to));
+    setDistanceTouched(false);
+    setMoveType("2 Bedroom");
+    const when = new Date();
+    when.setDate(when.getDate() + 21);
+    setMoveDate(when.toISOString().split("T")[0]);
+    setFloors(3);
+    setHasElevator(false);
+    setNeedPacking(true);
+    setNeedInsurance(false);
+    setSelected(
+      Object.fromEntries((DEFAULT_ITEMS_BY_TYPE["2 Bedroom"] ?? []).map((n) => [n, 1]))
+    );
+    setMode("questions");
+    setStep(0);
+    setPendingAuto(true);
+  }
+
+  // "Try an example" deep-link: prefill once on mount.
+  React.useEffect(() => {
+    if (autoExample && !initial) applyExample();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Run the pre-filled example once the fields have settled.
+  React.useEffect(() => {
+    if (pendingAuto && fromCity && toCity && moveType && moveDate) {
+      setPendingAuto(false);
+      void generate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingAuto, fromCity, toCity, moveType, moveDate]);
 
   async function generate() {
     if (!moveType) return;
@@ -229,14 +316,15 @@ export function MoveForm({
     if (res.ok && res.data) {
       setEstimate(res.data.estimate);
       setPlanMarkdown(res.data.planMarkdown);
+      setAiOffline(res.data.aiOffline);
       setSavedId(initial?.id ? savedId : undefined);
-      toast.success("Estimate ready");
+      toast.success(t("form.ready"));
       setTimeout(
         () => resultRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }),
         100
       );
     } else {
-      toast.error(res.error ?? "Something went wrong");
+      toast.error(res.error ?? t("form.error"));
     }
     setLoading(false);
   }
@@ -245,11 +333,78 @@ export function MoveForm({
     setEstimate(null);
     setPlanMarkdown("");
     setSavedId(undefined);
+    setAiOffline(false);
     setStep(0);
+    setMode("describe");
+    setParsedSummary(null);
   }
 
   return (
     <div className="space-y-8">
+      {/* Mode switch: describe in one line, or answer questions */}
+      {!initial && (
+        <Tabs value={mode} onValueChange={(v) => setMode(v as "describe" | "questions")}>
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="describe">{t("form.tab.describe")}</TabsTrigger>
+            <TabsTrigger value="questions">{t("form.tab.questions")}</TabsTrigger>
+          </TabsList>
+        </Tabs>
+      )}
+
+      {mode === "describe" ? (
+        <Card>
+          <CardHeader>
+            <h2 className="display-heading text-2xl font-semibold tracking-tight">{t("form.describe.label")}</h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">{t("form.describe.help")}</p>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <textarea
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              placeholder={t("form.describe.placeholder")}
+              rows={4}
+              maxLength={800}
+              className="flex w-full rounded-xl border border-input bg-card px-3.5 py-3 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+            />
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={applyDescription}>
+                <Wand2 className="h-4 w-4" />
+                {t("form.describe.button")}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setDescription(buildExampleText(lang))}
+              >
+                {t("form.describe.example")}
+              </Button>
+            </div>
+            {parsedSummary && (
+              <div className="animate-rise rounded-xl border bg-muted/40 p-3">
+                <p className="text-sm font-semibold">{t("form.describe.parsed")}</p>
+                <dl className="mt-2 grid gap-1 text-sm sm:grid-cols-2">
+                  {parsedSummary.map((m) => (
+                    <div key={m.label} className="flex justify-between gap-3">
+                      <dt className="text-muted-foreground">
+                        {PARSED_LABEL_KEY[m.label] ? t(PARSED_LABEL_KEY[m.label]) : m.label}
+                      </dt>
+                      <dd className="font-medium">
+                        {m.value === "Yes"
+                          ? t("parsed.yes")
+                          : m.value === "No"
+                            ? t("parsed.no")
+                            : /^\d+ recognised$/.test(m.value)
+                              ? `${m.value.split(" ")[0]} ${t("parsed.recognised")}`
+                              : m.value}
+                      </dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <>
       {/* Stepper */}
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
@@ -257,7 +412,7 @@ export function MoveForm({
             const state = i < step ? "done" : i === step ? "current" : "todo";
             return (
               <button
-                key={s.title}
+                key={s.key}
                 type="button"
                 onClick={() => i < step && setStep(i)}
                 className={cn(
@@ -283,7 +438,7 @@ export function MoveForm({
                     state === "todo" ? "text-muted-foreground" : "text-foreground"
                   )}
                 >
-                  {s.title}
+                  {t(s.key)}
                 </span>
               </button>
             );
@@ -295,7 +450,14 @@ export function MoveForm({
       {/* Card */}
       <Card>
         <CardHeader>
-          <StepHeading step={step} />
+          <div>
+            <h2 className="display-heading text-2xl font-semibold tracking-tight">
+              {t(STEP_META[step].title)}
+            </h2>
+            <p className="mt-1.5 text-sm text-muted-foreground">
+              {t(STEP_META[step].sub)}
+            </p>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {/* Step 0: Route */}
@@ -303,10 +465,10 @@ export function MoveForm({
             <div className="space-y-5">
               <div className="grid gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
-                  <Label>Moving from</Label>
+                  <Label>{t("form.from")}</Label>
                   <Select value={fromCity} onValueChange={setFromCity}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select origin city" />
+                      <SelectValue placeholder={t("form.fromPh")} />
                     </SelectTrigger>
                     <SelectContent>
                       {CITY_NAMES.map((city) => (
@@ -318,10 +480,10 @@ export function MoveForm({
                   </Select>
                 </div>
                 <div className="space-y-2">
-                  <Label>Moving to</Label>
+                  <Label>{t("form.to")}</Label>
                   <Select value={toCity} onValueChange={setToCity}>
                     <SelectTrigger>
-                      <SelectValue placeholder="Select destination city" />
+                      <SelectValue placeholder={t("form.toPh")} />
                     </SelectTrigger>
                     <SelectContent>
                       {CITY_NAMES.map((city) => (
@@ -337,7 +499,7 @@ export function MoveForm({
               {fromCity && toCity && (
                 <div className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:flex-row sm:items-end sm:justify-between">
                   <div className="space-y-2">
-                    <Label htmlFor="distance">Approximate distance (km)</Label>
+                    <Label htmlFor="distance">{t("form.distance")}</Label>
                     <Input
                       id="distance"
                       type="number"
@@ -351,13 +513,13 @@ export function MoveForm({
                     />
                     <p className="text-xs text-muted-foreground">
                       {isLocal
-                        ? "Same-city move detected — local rates apply."
-                        : "Auto-calculated; edit if you know the route better."}
+                        ? t("form.distanceLocal")
+                        : t("form.distanceAuto")}
                     </p>
                   </div>
                   <Badge variant="secondary" className="w-fit gap-1">
                     <MapPin className="h-3 w-3" />
-                    {isLocal ? "Local move" : `~${effectiveDistance} km`}
+                    {isLocal ? t("form.localMove") : `~${effectiveDistance} km`}
                   </Badge>
                 </div>
               )}
@@ -368,7 +530,7 @@ export function MoveForm({
           {step === 1 && (
             <div className="space-y-6">
               <div className="space-y-3">
-                <Label>Move type</Label>
+                <Label>{t("form.moveType")}</Label>
                 <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
                   {MOVE_TYPES.map((type) => (
                     <button
@@ -390,7 +552,7 @@ export function MoveForm({
               </div>
 
               <div className="space-y-2 sm:max-w-xs">
-                <Label htmlFor="moveDate">Preferred move date</Label>
+                <Label htmlFor="moveDate">{t("form.date")}</Label>
                 <Input
                   id="moveDate"
                   type="date"
@@ -399,7 +561,7 @@ export function MoveForm({
                   onChange={(e) => setMoveDate(e.target.value)}
                 />
                 <p className="text-xs text-muted-foreground">
-                  Peak season (summer & year-end) can raise rates 10–20%.
+                  {t("form.dateHelp")}
                 </p>
               </div>
             </div>
@@ -410,7 +572,7 @@ export function MoveForm({
             <div className="space-y-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <Badge variant="secondary">
-                  {itemCount} item{itemCount === 1 ? "" : "s"} selected
+                  {itemCount} {t("form.items.selected")}
                 </Badge>
                 <div className="flex gap-2">
                   <Button
@@ -421,7 +583,7 @@ export function MoveForm({
                     disabled={!moveType}
                   >
                     <PackagePlus className="h-4 w-4" />
-                    Add suggested items
+                    {t("form.items.addSuggested")}
                   </Button>
                   {itemCount > 0 && (
                     <Button
@@ -430,7 +592,7 @@ export function MoveForm({
                       size="sm"
                       onClick={() => setSelected({})}
                     >
-                      Clear all
+                      {t("form.items.clear")}
                     </Button>
                   )}
                 </div>
@@ -496,11 +658,11 @@ export function MoveForm({
 
               {/* Custom items */}
               <div className="space-y-2">
-                <Label htmlFor="custom">Add a custom item</Label>
+                <Label htmlFor="custom">{t("form.items.custom")}</Label>
                 <div className="flex gap-2">
                   <Input
                     id="custom"
-                    placeholder="e.g. Piano, Generator"
+                    placeholder={t("form.items.customPh")}
                     value={customName}
                     onChange={(e) => setCustomName(e.target.value)}
                     onKeyDown={(e) => {
@@ -512,7 +674,7 @@ export function MoveForm({
                   />
                   <Button type="button" variant="outline" onClick={addCustom}>
                     <Plus className="h-4 w-4" />
-                    Add
+                    {t("form.items.add")}
                   </Button>
                 </div>
                 {items.filter((i) => i.category === "Custom").length > 0 && (
@@ -525,7 +687,7 @@ export function MoveForm({
                           <button
                             type="button"
                             onClick={() => toggleItem(i.name)}
-                            aria-label={`Remove ${i.name}`}
+                            aria-label={`${t("form.items.remove")} ${i.name}`}
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -548,10 +710,10 @@ export function MoveForm({
                   />
                   <span>
                     <span className="block text-sm font-medium">
-                      Professional packing material
+                      {t("form.opt.packing")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Cartons, bubble wrap & covers (recommended)
+                      {t("form.opt.packingSub")}
                     </span>
                   </span>
                 </label>
@@ -562,10 +724,10 @@ export function MoveForm({
                   />
                   <span>
                     <span className="block text-sm font-medium">
-                      Transit insurance (optional)
+                      {t("form.opt.insurance")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Adds ~1.5% of goods value
+                      {t("form.opt.insuranceSub")}
                     </span>
                   </span>
                 </label>
@@ -576,15 +738,15 @@ export function MoveForm({
                   />
                   <span>
                     <span className="block text-sm font-medium">
-                      Lift / elevator available
+                      {t("form.opt.lift")}
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      Reduces manual carrying cost
+                      {t("form.opt.liftSub")}
                     </span>
                   </span>
                 </label>
                 <div className="rounded-2xl border-2 border-border p-4">
-                  <Label htmlFor="floors">Stairs / floors to climb</Label>
+                  <Label htmlFor="floors">{t("form.opt.floors")}</Label>
                   <div className="mt-2 flex items-center gap-3">
                     <Input
                       id="floors"
@@ -600,8 +762,8 @@ export function MoveForm({
                     />
                     <span className="text-xs text-muted-foreground">
                       {hasElevator
-                        ? "Not needed with a lift"
-                        : "Higher floors cost more"}
+                        ? t("form.opt.floorsWithLift")
+                        : t("form.opt.floorsHelp")}
                     </span>
                   </div>
                 </div>
@@ -610,25 +772,27 @@ export function MoveForm({
               <Separator />
 
               <div className="rounded-2xl bg-muted/60 p-5">
-                <p className="text-sm font-semibold">Review</p>
+                <p className="text-sm font-semibold">{t("form.review")}</p>
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
-                  <ReviewRow label="Route">
+                  <ReviewRow label={t("form.review.route")}>
                     {fromCity} → {toCity}
                   </ReviewRow>
-                  <ReviewRow label="Distance">
-                    ~{effectiveDistance} km {isLocal ? "(local)" : ""}
+                  <ReviewRow label={t("form.review.distance")}>
+                    ~{effectiveDistance} km
                   </ReviewRow>
-                  <ReviewRow label="Move type">{moveType || "—"}</ReviewRow>
-                  <ReviewRow label="Date">
+                  <ReviewRow label={t("form.review.type")}>
+                    {moveType || "—"}
+                  </ReviewRow>
+                  <ReviewRow label={t("form.review.date")}>
                     {moveDate ? formatDate(moveDate) : "—"}
                   </ReviewRow>
-                  <ReviewRow label="Items">
-                    {items.length} lines · {itemCount} units
+                  <ReviewRow label={t("form.review.items")}>
+                    {items.length} × {itemCount}
                   </ReviewRow>
-                  <ReviewRow label="Extras">
-                    {[needPacking && "Packing", needInsurance && "Insurance"]
+                  <ReviewRow label={t("form.review.extras")}>
+                    {[needPacking && t("form.opt.packing"), needInsurance && t("form.opt.insurance")]
                       .filter(Boolean)
-                      .join(", ") || "None"}
+                      .join(", ") || t("form.review.none")}
                   </ReviewRow>
                 </dl>
               </div>
@@ -646,7 +810,7 @@ export function MoveForm({
           disabled={step === 0 || loading}
         >
           <ArrowLeft className="h-4 w-4" />
-          Back
+          {t("form.back")}
         </Button>
 
         {step < STEPS.length - 1 ? (
@@ -655,16 +819,18 @@ export function MoveForm({
             onClick={() => setStep((s) => s + 1)}
             disabled={!canProceed}
           >
-            Continue
+            {t("form.continue")}
             <ArrowRight className="h-4 w-4" />
           </Button>
         ) : (
           <Button type="button" onClick={generate} disabled={loading}>
             <Sparkles className="h-4 w-4" />
-            {loading ? "Estimating…" : "Generate my estimate"}
+            {loading ? t("form.generating") : t("form.generate")}
           </Button>
         )}
       </div>
+        </>
+      )}
 
       {/* Loading skeletons */}
       {loading && (
@@ -686,19 +852,19 @@ export function MoveForm({
       {estimate && !loading && (
         <div ref={resultRef} className="scroll-mt-20 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold tracking-tight">
-              Your estimate & plan
+            <h2 className="display-heading text-2xl font-semibold tracking-tight">
+              {t("result.ready")}
             </h2>
             <Button variant="ghost" size="sm" onClick={reset}>
               <RotateCcw className="h-4 w-4" />
-              Start over
+              {t("form.reset")}
             </Button>
           </div>
           <EstimateResult
             meta={{
               fromCity,
               toCity,
-              moveType: moveType || "Move",
+              moveType: moveType || t("form.moveFallback"),
               moveDate,
               distanceKm: effectiveDistance,
               estimate,
@@ -707,10 +873,10 @@ export function MoveForm({
             items={items}
             isSignedIn={isSignedIn}
             savedId={savedId}
+            aiOffline={aiOffline}
           />
           <p className="text-center text-xs text-muted-foreground">
-            Estimates are indicative. Confirm final pricing with your mover. Total
-            from {formatPKR(estimate.low)} to {formatPKR(estimate.high)}.
+            {t("result.disclaimer")}
           </p>
         </div>
       )}

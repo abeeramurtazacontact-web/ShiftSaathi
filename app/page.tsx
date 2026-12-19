@@ -1,280 +1,191 @@
+"use client";
+
 import Link from "next/link";
 import {
+  AlertTriangle,
   ArrowRight,
-  Boxes,
-  Calculator,
-  CalendarClock,
+  Camera,
   CheckCircle2,
-  FileText,
+  FileSearch,
+  GraduationCap,
+  Home,
+  Landmark,
+  ListChecks,
   MapPin,
-  PackageCheck,
+  MessagesSquare,
   ShieldCheck,
-  Sparkles,
+  Store,
   Truck,
-  Wallet,
+  Wand2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { useLanguage } from "@/components/language-provider";
 import { CITY_NAMES } from "@/lib/cities";
-import { cn, formatPKR } from "@/lib/utils";
-
-const features = [
-  {
-    icon: Calculator,
-    title: "AI Cost Estimate in PKR",
-    description:
-      "Instant estimate with a low / average / high range, based on real Pakistani movers' rates for trucks, labour and material.",
-  },
-  {
-    icon: Boxes,
-    title: "Detailed Breakdown",
-    description:
-      "See exactly where your money goes — transport, packing material, labour, loading/unloading and optional insurance.",
-  },
-  {
-    icon: CalendarClock,
-    title: "Personalised Moving Plan",
-    description:
-      "A day-by-day checklist from 30 days before to after the move, plus packing tips tuned to Pakistani households.",
-  },
-  {
-    icon: PackageCheck,
-    title: "Room-by-Room Inventory",
-    description:
-      "Pick your furniture and appliances from a ready catalogue, or add custom items. Your estimate updates instantly.",
-  },
-  {
-    icon: FileText,
-    title: "Save & Share",
-    description:
-      "Save estimates to your dashboard, share them on WhatsApp, or download a clean PDF for your records.",
-  },
-  {
-    icon: ShieldCheck,
-    title: "Optional Transit Cover",
-    description:
-      "See the cost of insuring your goods in transit so you can decide if it's worth the peace of mind.",
-  },
-];
-
-const steps = [
-  {
-    icon: MapPin,
-    title: "Tell us about your move",
-    description:
-      "From city → to city, move type, items and your preferred date. Takes under a minute.",
-  },
-  {
-    icon: Sparkles,
-    title: "AI does the maths",
-    description:
-      "We calculate transport, packing, labour and insurance, then build your personalised plan.",
-  },
-  {
-    icon: Wallet,
-    title: "Get your plan & budget",
-    description:
-      "Review the breakdown, save it, and share it with your family or mover on WhatsApp.",
-  },
-];
-
-const sampleLines = [
-  { label: "Transport / Vehicle", amount: 42000 },
-  { label: "Packing Material", amount: 13500 },
-  { label: "Labour (Packing Crew)", amount: 8500 },
-  { label: "Loading & Unloading", amount: 6500 },
-  { label: "Insurance (optional)", amount: 0 },
-];
 
 export default function LandingPage() {
+  const { t } = useLanguage();
+
+  const features = [
+    { icon: Home, title: t("features.f1.title"), body: t("features.f1.body") },
+    { icon: FileSearch, title: t("features.f2.title"), body: t("features.f2.body") },
+    { icon: Wand2, title: t("features.f3.title"), body: t("features.f3.body") },
+    { icon: ListChecks, title: t("features.f4.title"), body: t("features.f4.body") },
+    { icon: ShieldCheck, title: t("features.f5.title"), body: t("features.f5.body") },
+    { icon: Truck, title: t("features.f6.title"), body: t("features.f6.body") },
+  ];
+
+  const steps = [
+    { icon: MessagesSquare, title: t("how.s1.title"), body: t("how.s1.body") },
+    { icon: MapPin, title: t("how.s2.title"), body: t("how.s2.body") },
+    { icon: FileSearch, title: t("how.s3.title"), body: t("how.s3.body") },
+  ];
+
+  const audience = [
+    { icon: Home, label: t("audience.families") },
+    { icon: GraduationCap, label: t("audience.students") },
+    { icon: Store, label: t("audience.office") },
+    { icon: Landmark, label: t("audience.movers") },
+  ];
+
+  const roadmap = [
+    { icon: ShieldCheck, title: t("roadmap.r1.title"), body: t("roadmap.r1.body") },
+    { icon: MapPin, title: t("roadmap.r2.title"), body: t("roadmap.r2.body") },
+    { icon: Camera, title: t("roadmap.r3.title"), body: t("roadmap.r3.body") },
+  ];
+
   return (
     <>
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="hero-grid absolute inset-0 -z-10 opacity-30" />
-        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
-          <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl" />
-          <div className="absolute right-0 top-0 h-80 w-80 translate-x-1/3 rounded-full bg-accent/70 blur-3xl" />
-          <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
-        </div>
-        <div className="container grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
-          <div className="flex flex-col items-start">
-            <Badge variant="accent" className="mb-6 gap-1.5 py-1.5 pl-2 pr-3 text-sm">
-              <Sparkles className="h-3.5 w-3.5" />
-              Powered by AI
-            </Badge>
-            <h1 className="display-heading text-balance text-5xl sm:text-6xl lg:text-7xl">
-              Move across Pakistan without{" "}
-              <span className="text-gradient">guessing the cost</span>
+      {/* Hero — left-aligned editorial */}
+      <section className="border-b bg-background">
+        <div className="ta-strip h-1.5 w-full" />
+        <div className="container grid gap-10 py-14 md:py-20 lg:grid-cols-[1.15fr_0.85fr] lg:gap-16">
+          <div className="animate-rise">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-accent/50 bg-accent/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
+              <Truck className="h-3.5 w-3.5" />
+              {t("hero.badge")}
+            </span>
+            <h1 className="display-heading mt-5 text-balance text-5xl sm:text-6xl lg:text-7xl">
+              {t("hero.title.1")}
+              <br />
+              {t("hero.title.2")}
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
-              ShiftSaathi estimates your shifting cost in Rupees, breaks it down
-              line by line, and hands you a personalised moving checklist — from
-              Karachi to Lahore, Islamabad to Quetta.
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
+              {t("hero.subtitle")}
             </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
+            <div className="mt-7 flex flex-wrap gap-3">
               <Button asChild size="lg">
                 <Link href="/estimate">
-                  Estimate My Move Cost
+                  {t("hero.cta")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link href="/#how">See how it works</Link>
+                <Link href="/estimate?example=1">{t("hero.try")}</Link>
               </Button>
             </div>
-            <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-2 text-sm font-medium text-muted-foreground">
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" /> Free estimate
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" /> No sign-up to
-                start
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-primary" /> 30+ cities
-              </span>
-            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{t("hero.tryHint")}</p>
+            <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+              {[t("hero.trust1"), t("hero.trust2"), t("hero.trust3")].map((item) => (
+                <li key={item} className="inline-flex items-center gap-1.5">
+                  <CheckCircle2 className="h-4 w-4 text-success" />
+                  {item}
+                </li>
+              ))}
+            </ul>
           </div>
 
-          {/* Sample estimate card */}
-          <div className="relative">
-            <Card className="mx-auto w-full max-w-md shadow-soft-lg">
-              <CardHeader>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <MapPin className="h-4 w-4 text-primary" />
-                    Lahore → Islamabad
-                  </div>
-                  <Badge variant="secondary">Sample</Badge>
-                </div>
-                <CardDescription>2 Bedroom · ~375 km</CardDescription>
-                <CardTitle className="pt-2 text-4xl">
-                  {formatPKR(70500)}
-                  <span className="ml-2 align-middle text-sm font-normal text-muted-foreground">
-                    est.
-                  </span>
-                </CardTitle>
-                <p className="text-sm text-muted-foreground">
-                  Range {formatPKR(59925)} – {formatPKR(90240)}
-                </p>
-              </CardHeader>
-              <CardContent className="space-y-3">
-                {sampleLines.map((line) => (
-                  <div
-                    key={line.label}
-                    className="flex items-center justify-between border-b border-dashed pb-2 text-sm last:border-0"
-                  >
-                    <span className="text-muted-foreground">{line.label}</span>
-                    <span className="font-medium">
-                      {line.amount === 0 ? "—" : formatPKR(line.amount)}
-                    </span>
+          {/* Sample estimate card (clearly labelled illustrative) */}
+          <div className="lg:pt-6">
+            <div className="rounded-2xl border bg-card p-5 shadow-soft-lg">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-semibold">
+                  {t("box.sample")} · Lahore → Islamabad
+                </span>
+                <span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  Illustrative
+                </span>
+              </div>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {t("result.rangeTitle")}
+              </p>
+              <p className="price mt-1 text-3xl font-extrabold leading-none sm:text-4xl">
+                Rs 66,000 – Rs 99,000
+              </p>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {t("box.sampleNote")}
+              </p>
+              <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
+                {[
+                  { l: "Transport / Vehicle", v: "Rs 42,000" },
+                  { l: "Packing material", v: "Rs 13,500" },
+                  { l: "Labour (packing crew)", v: "Rs 8,500" },
+                  { l: "Loading & unloading", v: "Rs 6,500" },
+                ].map((row) => (
+                  <div key={row.l} className="flex items-center justify-between">
+                    <span className="text-muted-foreground">{row.l}</span>
+                    <span className="price font-medium">{row.v}</span>
                   </div>
                 ))}
-                <div className="flex items-center gap-2 rounded-lg bg-accent px-3 py-2.5 text-xs text-accent-foreground">
-                  <Sparkles className="h-4 w-4 shrink-0" />
-                  Includes a 30-day checklist & packing tips tailored to your move.
-                </div>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
-
-        {/* Cities strip */}
-        <div className="container pb-12">
-          <p className="mb-3 text-center text-xs font-medium uppercase tracking-wider text-muted-foreground">
-            Covering major cities
-          </p>
-          <div className="flex flex-wrap justify-center gap-2">
-            {["Karachi", "Lahore", "Islamabad", "Rawalpindi", "Faisalabad", "Multan", "Peshawar", "Quetta", "Hyderabad", "Gujranwala", "Sialkot"].map(
-              (city) => (
-                <span
-                  key={city}
-                  className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground"
-                >
-                  {city}
-                </span>
-              )
-            )}
-            <span className="rounded-full border bg-card px-3 py-1 text-xs text-muted-foreground">
-              +{Math.max(0, CITY_NAMES.length - 11)} more
-            </span>
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section id="features" className="border-t bg-muted/40 py-24">
-        <div className="container">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="display-heading text-4xl sm:text-5xl">
-              Everything you need to plan the move
+      {/* Problem */}
+      <section className="border-b bg-secondary/40">
+        <div className="container grid gap-10 py-14 md:py-20 lg:grid-cols-2 lg:gap-16">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-accent-foreground">
+              {t("problem.eyebrow")}
+            </p>
+            <h2 className="display-heading mt-3 text-4xl sm:text-5xl">
+              {t("problem.title")}
             </h2>
-            <p className="mt-5 text-lg text-muted-foreground">
-              Built for Pakistani households — flats, family homes and offices.
+            <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground">
+              {t("problem.body")}
             </p>
           </div>
-          <div className="mt-16 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature, index) => (
-              <Card
-                key={feature.title}
-                className="h-full transition-all duration-200 hover:-translate-y-1 hover:shadow-soft-lg"
-              >
-                <CardHeader>
-                  <span
-                    className={cn(
-                      "flex h-12 w-12 items-center justify-center rounded-2xl",
-                      index % 3 === 0 && "bg-primary/10 text-primary",
-                      index % 3 === 1 && "bg-accent text-accent-foreground",
-                      index % 3 === 2 && "bg-secondary text-primary"
-                    )}
-                  >
-                    <feature.icon className="h-5 w-5" />
-                  </span>
-                  <CardTitle className="pt-3 text-lg">{feature.title}</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-sm text-muted-foreground">
-                    {feature.description}
-                  </p>
-                </CardContent>
-              </Card>
+          <ul className="space-y-4 lg:pt-4">
+            {[t("problem.p1"), t("problem.p2"), t("problem.p3")].map((p) => (
+              <li key={p} className="flex gap-3 rounded-xl border bg-card p-4 shadow-soft">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-destructive" />
+                <span>{p}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      {/* Audience */}
+      <section className="border-b">
+        <div className="container py-14 md:py-20">
+          <h2 className="display-heading text-4xl sm:text-5xl">{t("audience.title")}</h2>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {audience.map((a) => (
+              <div key={a.label} className="rounded-2xl border bg-card p-5 shadow-soft">
+                <a.icon className="h-6 w-6 text-primary" />
+                <p className="mt-3 font-medium">{a.label}</p>
+              </div>
             ))}
           </div>
         </div>
       </section>
 
-      {/* How it works */}
-      <section id="how" className="py-24">
-        <div className="container">
-          <div className="mx-auto max-w-2xl text-center">
-            <h2 className="display-heading text-4xl sm:text-5xl">
-              How ShiftSaathi works
-            </h2>
-            <p className="mt-5 text-lg text-muted-foreground">
-              Three simple steps from uncertainty to a clear budget.
-            </p>
-          </div>
-          <div className="mt-16 grid gap-10 md:grid-cols-3">
-            {steps.map((step, index) => (
-              <div key={step.title} className="relative flex flex-col items-center text-center">
-                <span className="flex h-16 w-16 items-center justify-center rounded-3xl bg-primary text-primary-foreground shadow-soft-lg">
-                  <step.icon className="h-7 w-7" />
+      {/* Features */}
+      <section id="features" className="border-b bg-secondary/30">
+        <div className="container py-14 md:py-20">
+          <h2 className="display-heading text-4xl sm:text-5xl">{t("features.title")}</h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {features.map((f) => (
+              <div key={f.title} className="rounded-2xl border bg-card p-6 shadow-soft">
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
+                  <f.icon className="h-5 w-5" />
                 </span>
-                <span className="mt-5 text-xs font-bold uppercase tracking-widest text-accent-foreground">
-                  Step {index + 1}
-                </span>
-                <h3 className="mt-2 text-xl font-bold">{step.title}</h3>
-                <p className="mt-2 max-w-xs text-sm text-muted-foreground">
-                  {step.description}
+                <h3 className="mt-4 text-lg font-bold tracking-tight">{f.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {f.body}
                 </p>
               </div>
             ))}
@@ -282,30 +193,99 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="pb-24">
+      {/* How it works */}
+      <section id="how" className="border-b">
+        <div className="container py-14 md:py-20">
+          <h2 className="display-heading text-4xl sm:text-5xl">{t("how.title")}</h2>
+          <ol className="mt-8 grid gap-5 sm:grid-cols-3">
+            {steps.map((s, i) => (
+              <li key={s.title} className="rounded-2xl border bg-card p-6 shadow-soft">
+                <div className="flex items-center gap-3">
+                  <span className="price flex h-8 w-8 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                    {i + 1}
+                  </span>
+                  <s.icon className="h-5 w-5 text-muted-foreground" />
+                </div>
+                <h3 className="mt-4 text-lg font-bold tracking-tight">{s.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {s.body}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      {/* For movers */}
+      <section className="border-b bg-secondary/40">
+        <div className="container grid gap-8 py-14 md:py-20 lg:grid-cols-[1fr_auto] lg:items-center">
+          <div>
+            <p className="text-sm font-semibold uppercase tracking-wide text-accent-foreground">
+              {t("movers.eyebrow")}
+            </p>
+            <h2 className="display-heading mt-3 text-4xl sm:text-5xl">
+              {t("movers.title")}
+            </h2>
+            <p className="mt-5 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+              {t("movers.body")}
+            </p>
+          </div>
+          <div className="flex flex-col items-start gap-3 rounded-2xl border bg-card p-6 shadow-soft lg:w-64">
+            <span className="rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
+              {t("movers.badge")}
+            </span>
+            <p className="text-sm text-muted-foreground">{t("movers.cta")}</p>
+            <Button asChild variant="outline" className="w-full">
+              <Link href="/estimate">{t("cta.button")}</Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Roadmap */}
+      <section className="border-b">
+        <div className="container py-14 md:py-20">
+          <h2 className="display-heading text-4xl sm:text-5xl">{t("roadmap.title")}</h2>
+          <div className="mt-8 grid gap-5 sm:grid-cols-3">
+            {roadmap.map((r) => (
+              <div key={r.title} className="rounded-2xl border bg-card p-6 shadow-soft">
+                <r.icon className="h-6 w-6 text-primary" />
+                <h3 className="mt-4 text-lg font-bold tracking-tight">{r.title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {r.body}
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA band */}
+      <section className="ta-strip">
         <div className="container">
-          <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-accent/70">
-            <div className="hero-grid absolute inset-0 opacity-30" />
-            <CardContent className="relative flex flex-col items-center gap-6 px-6 py-16 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-soft-lg">
-                <Truck className="h-7 w-7" />
-              </span>
-              <h2 className="display-heading max-w-2xl text-4xl sm:text-5xl">
-                Know your moving cost in under a minute
-              </h2>
-              <p className="max-w-xl text-lg text-muted-foreground">
-                Free, instant, and tailored to your exact move. Save it to your
-                dashboard when you&apos;re ready.
-              </p>
-              <Button asChild size="lg">
-                <Link href="/estimate">
-                  Estimate My Move Cost
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="my-10 rounded-2xl bg-primary px-6 py-10 text-primary-foreground sm:px-10 sm:py-12">
+            <h2 className="display-heading text-3xl sm:text-4xl">{t("cta.title")}</h2>
+            <p className="mt-3 max-w-xl text-primary-foreground/80">{t("cta.body")}</p>
+            <Button asChild size="lg" variant="secondary" className="mt-6">
+              <Link href="/estimate">
+                {t("cta.button")}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Cities */}
+      <section>
+        <div className="container flex flex-wrap items-center gap-2 py-8 text-sm text-muted-foreground">
+          <span className="font-medium text-foreground">{t("misc.cities")}:</span>
+          {CITY_NAMES.slice(0, 8).map((c) => (
+            <span key={c} className="rounded-full border px-2.5 py-0.5">
+              {c}
+            </span>
+          ))}
+          <span>+ {CITY_NAMES.length - 8} {t("misc.more")}</span>
         </div>
       </section>
     </>

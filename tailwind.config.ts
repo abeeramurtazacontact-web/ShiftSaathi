@@ -42,6 +42,10 @@ const config: Config = {
           DEFAULT: "hsl(var(--accent))",
           foreground: "hsl(var(--accent-foreground))",
         },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
@@ -58,7 +62,14 @@ const config: Config = {
       },
       fontFamily: {
         sans: ["var(--font-geist-sans)", "system-ui", "sans-serif"],
-        mono: ["var(--font-geist-mono)", "monospace"],
+        mono: ["var(--font-geist-mono)", "ui-monospace", "monospace"],
+        display: [
+          "var(--font-display)",
+          "Georgia",
+          "'Times New Roman'",
+          "serif",
+        ],
+        urdu: ["var(--font-urdu)", "'Noto Nastaliq Urdu'", "serif"],
       },
       keyframes: {
         "accordion-down": {

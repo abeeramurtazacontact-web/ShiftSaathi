@@ -4,52 +4,57 @@
 
 @layer base {
   :root {
-    /* Soft teal / mint + warm peach palette — light (inDrive-style: clean white, high contrast) */
-    --background: 0 0% 100%;
-    --foreground: 200 30% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 200 30% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 200 30% 11%;
-    /* Primary: soft teal */
-    --primary: 173 66% 33%;
-    --primary-foreground: 0 0% 100%;
-    /* Secondary / muted: gentle mint */
-    --secondary: 172 42% 95%;
-    --secondary-foreground: 200 30% 14%;
-    --muted: 180 24% 97%;
-    --muted-foreground: 200 14% 40%;
-    /* Accent: warm peach / coral */
-    --accent: 20 100% 95%;
-    --accent-foreground: 15 78% 40%;
-    --destructive: 4 78% 56%;
+    /* ShiftSaathi palette — cream paper, deep ink navy, marigold, truck green, brick red */
+    --background: 40 48% 96%;
+    --foreground: 217 48% 15%;
+    --card: 42 56% 99%;
+    --card-foreground: 217 48% 15%;
+    --popover: 42 56% 99%;
+    --popover-foreground: 217 48% 15%;
+    /* Primary: deep ink navy */
+    --primary: 217 48% 19%;
+    --primary-foreground: 40 60% 98%;
+    /* Secondary / muted: aged cream */
+    --secondary: 40 38% 91%;
+    --secondary-foreground: 217 44% 20%;
+    --muted: 40 34% 93%;
+    --muted-foreground: 217 16% 38%;
+    /* Accent: marigold */
+    --accent: 38 95% 54%;
+    --accent-foreground: 26 72% 20%;
+    /* Verdict colours */
+    --success: 150 46% 28%; /* truck green — a fair quote */
+    --success-foreground: 0 0% 100%;
+    --destructive: 8 68% 44%; /* brick red — overpriced */
     --destructive-foreground: 0 0% 100%;
-    --border: 185 18% 90%;
-    --input: 185 18% 89%;
-    --ring: 173 66% 40%;
-    --radius: 1rem;
+    --border: 38 30% 82%;
+    --input: 38 30% 82%;
+    --ring: 38 95% 54%;
+    --radius: 0.6rem;
   }
 
   .dark {
-    --background: 197 30% 8%;
-    --foreground: 170 25% 96%;
-    --card: 197 28% 11%;
-    --card-foreground: 170 25% 96%;
-    --popover: 197 28% 11%;
-    --popover-foreground: 170 25% 96%;
-    --primary: 172 62% 55%;
-    --primary-foreground: 197 45% 8%;
-    --secondary: 197 20% 18%;
-    --secondary-foreground: 170 25% 96%;
-    --muted: 197 20% 18%;
-    --muted-foreground: 180 14% 66%;
-    --accent: 18 42% 22%;
-    --accent-foreground: 22 92% 78%;
-    --destructive: 4 66% 50%;
+    --background: 217 32% 9%;
+    --foreground: 40 30% 94%;
+    --card: 217 30% 12%;
+    --card-foreground: 40 30% 94%;
+    --popover: 217 30% 12%;
+    --popover-foreground: 40 30% 94%;
+    --primary: 40 62% 90%;
+    --primary-foreground: 217 48% 13%;
+    --secondary: 217 20% 18%;
+    --secondary-foreground: 40 30% 94%;
+    --muted: 217 20% 18%;
+    --muted-foreground: 40 12% 66%;
+    --accent: 38 82% 56%;
+    --accent-foreground: 26 60% 12%;
+    --success: 150 40% 50%;
+    --success-foreground: 217 48% 10%;
+    --destructive: 8 62% 52%;
     --destructive-foreground: 0 0% 100%;
-    --border: 197 18% 22%;
-    --input: 197 18% 22%;
-    --ring: 172 62% 55%;
+    --border: 217 18% 24%;
+    --input: 217 18% 24%;
+    --ring: 38 82% 56%;
   }
 }
 
@@ -60,37 +65,90 @@
   body {
     @apply bg-background text-foreground antialiased;
   }
+  /* Urdu typography: switch the whole app to the Urdu face when lang=ur */
+  html[lang="ur"] body {
+    font-family: var(--font-urdu), "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq",
+      serif;
+    line-height: 2.1;
+  }
+  html[lang="ur"] .display-heading {
+    font-family: var(--font-urdu), "Noto Nastaliq Urdu", serif;
+    letter-spacing: 0;
+    line-height: 1.8;
+  }
+  /* Prices stay mono & tabular even in Urdu */
+  html[lang="ur"] .price {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+  }
 }
 
 @layer utilities {
-  .hero-grid {
-    background-image: linear-gradient(
-        to right,
-        hsl(var(--border) / 0.6) 1px,
-        transparent 1px
-      ),
-      linear-gradient(to bottom, hsl(var(--border) / 0.6) 1px, transparent 1px);
-    background-size: 44px 44px;
+  /* Editorial display headings: characterful font, tight tracking */
+  .display-heading {
+    font-family: var(--font-display), Georgia, "Times New Roman", serif;
+    @apply font-extrabold tracking-tight;
+    line-height: 1.04;
+  }
+  /* Prices: mono + tabular numerals so columns line up */
+  .price {
+    font-family: var(--font-geist-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
   }
   .text-balance {
     text-wrap: balance;
   }
-  /* Bold inDrive-style display headings: heavy weight, tight tracking & leading */
-  .display-heading {
-    @apply font-extrabold tracking-tighter;
-    line-height: 1.05;
-  }
-  /* Teal → coral gradient for headline accents */
-  .text-gradient {
-    @apply bg-gradient-to-r from-primary to-accent-foreground bg-clip-text text-transparent;
-  }
-  /* Soft, premium elevation */
+  /* Paper-like card elevation */
   .shadow-soft {
     box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05),
-      0 12px 30px -14px hsl(var(--foreground) / 0.16);
+      0 12px 30px -18px hsl(var(--foreground) / 0.28);
   }
   .shadow-soft-lg {
-    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.06),
-      0 30px 60px -24px hsl(var(--foreground) / 0.22);
+    box-shadow: 0 2px 4px hsl(var(--foreground) / 0.06),
+      0 28px 56px -26px hsl(var(--foreground) / 0.34);
+  }
+  /* Restrained truck-art strip: a thin two-tone diagonal band */
+  .ta-strip {
+    background-image: repeating-linear-gradient(
+      135deg,
+      hsl(var(--primary)) 0 7px,
+      hsl(var(--accent)) 7px 14px
+    );
+  }
+  .ta-strip-thin {
+    height: 4px;
+  }
+  /* Single, subtle staggered entrance (kept under 300ms) */
+  .animate-rise {
+    animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .flip-x {
+    transform: scaleX(-1);
+  }
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect users who prefer less motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .animate-rise {
+    animation: none !important;
   }
 }
