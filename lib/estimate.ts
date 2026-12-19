@@ -1,11 +1,98 @@
 import type {
   BreakdownLine,
+  Confidence,
   CostEstimate,
   CostFactor,
   MoveInput,
   MoveType,
+  RateLine,
 } from "@/types";
 import { formatPKR } from "@/lib/utils";
+
+/** Human-readable formula, surfaced in the "How we calculate this" panel. */
+export const COST_FORMULA =
+  "Total = Transport + Packing material + Labour + Loading/unloading + Insurance (optional)";
+
+/** Illustrative rate card — explanatory, NOT live market data. */
+export function buildRateCard(
+  isLocal: boolean,
+  rooms: number
+): RateLine[] {
+  const truck = truckClass(rooms);
+  return [
+    {
+      key: "transport",
+      label: "Transport / Vehicle",
+      rate: isLocal
+        ? `Rs 70/km + Rs ${(5000 + 3500 * rooms).toLocaleString("en-PK")} base`
+        : `Rs ${truck.rate}/km (${truck.label})`,
+      basis: isLocal ? "Intra-city truck & fuel" : "Intercity freight",
+    },
+    {
+      key: "packing",
+      label: "Packing material",
+      rate: "Rs 4,500 per room + Rs 150 per item (min Rs 3,500)",
+      basis: "Cartons, bubble wrap, tape & covers",
+    },
+    {
+      key: "labour",
+      label: "Labour (packing crew)",
+      rate: "Rs 3,500 + Rs 2,500 per room",
+      basis: "Trained packers & helpers",
+    },
+    {
+      key: "loading",
+      label: "Loading & unloading",
+      rate: "Rs 2,500 + Rs 2,000 per room; +Rs 800 per floor without a lift",
+      basis: "Carrying in and out",
+    },
+    {
+      key: "insurance",
+      label: "Insurance (optional)",
+      rate: "1.5% of declared goods value",
+      basis: "Transit cover",
+    },
+  ];
+}
+
+/**
+ * Derive a confidence label from how complete the inputs are.
+ * Missing details widen the true uncertainty, so we say so plainly.
+ */
+export function computeConfidence(
+  input: MoveInput,
+  opts?: { distanceAssumed?: boolean }
+): Confidence {
+  let score = 100;
+  const missing: string[] = [];
+
+  const distanceKnown =
+    !opts?.distanceAssumed && typeof input.distanceKm === "number" && input.distanceKm > 0;
+  if (!distanceKnown) {
+    score -= 18;
+    missing.push("An exact distance");
+  }
+  if (!input.items || input.items.length === 0) {
+    score -= 22;
+    missing.push("Your item list");
+  }
+  if (!input.moveDate) {
+    score -= 12;
+    missing.push("A move date");
+  }
+  if (input.floors === undefined && !input.hasElevator) {
+    score -= 8;
+    missing.push("Floor & lift details");
+  }
+  if (input.fromCity === input.toCity && input.distanceKm > 60) {
+    // Same city but a large stated distance is a little unusual.
+    score -= 5;
+  }
+
+  score = Math.max(20, Math.min(100, score));
+  const level = score >= 80 ? "high" : score >= 55 ? "medium" : "low";
+  return { level, score, missing };
+}
 
 /** Relative size weight per move type. */
 const ROOM_FACTOR: Record<MoveType, number> = {
@@ -27,7 +114,10 @@ function truckClass(rooms: number) {
 const PEAK_MONTHS = new Set([4, 5, 6, 11]); // May, Jun, Jul, Dec (0-indexed)
 
 /** Deterministic, market-informed cost model (PKR). Always available. */
-export function estimateCost(input: MoveInput): CostEstimate {
+export function estimateCost(
+  input: MoveInput,
+  opts?: { distanceAssumed?: boolean }
+): CostEstimate {
   const rooms = ROOM_FACTOR[input.moveType] ?? 2;
   const distance = Math.max(0, input.distanceKm || 0);
   const isLocal = input.fromCity === input.toCity || distance <= 40;
@@ -165,6 +255,12 @@ export function estimateCost(input: MoveInput): CostEstimate {
     factors,
     summary,
     source: "model",
+    confidence: computeConfidence(
+      { ...input, distanceKm: distance },
+      { distanceAssumed: opts?.distanceAssumed }
+    ),
+    rateCard: buildRateCard(isLocal, rooms),
+    formula: COST_FORMULA,
   };
 }
 

@@ -22,7 +22,7 @@ export function buildShareText(meta: ReportMeta) {
     .join("\n");
 
   return [
-    `🚚 *ShiftSaathi Move Estimate*`,
+    `*ShiftSaathi — Move Estimate*`,
     ``,
     `Route: ${meta.fromCity} → ${meta.toCity}`,
     `Type: ${meta.moveType}`,
@@ -74,9 +74,9 @@ export function downloadEstimatePdf(meta: ReportMeta) {
   };
 
   // Header
-  doc.setFillColor(11, 122, 104);
+  doc.setFillColor(245, 166, 35);
   doc.rect(0, 0, pageWidth, 8, "F");
-  doc.setTextColor(11, 122, 104);
+  doc.setTextColor(22, 32, 50);
   doc.setFontSize(22);
   doc.setFont("helvetica", "bold");
   doc.text("ShiftSaathi", margin, y + 10);
@@ -105,7 +105,7 @@ export function downloadEstimatePdf(meta: ReportMeta) {
   doc.setTextColor(90, 90, 90);
   doc.setFontSize(10);
   doc.text("Estimated Total", margin + 16, y + 22);
-  doc.setTextColor(11, 122, 104);
+  doc.setTextColor(30, 110, 74);
   doc.setFontSize(22);
   doc.setFont("helvetica", "bold");
   doc.text(formatPKR(meta.estimate.total), margin + 16, y + 48);
@@ -166,7 +166,7 @@ export function downloadEstimatePdf(meta: ReportMeta) {
       writeLines(line.replace(/^###\s+/, ""), 12, "bold", [20, 20, 20]);
     } else if (line.startsWith("## ")) {
       y += 8;
-      writeLines(line.replace(/^##\s+/, ""), 14, "bold", [11, 122, 104]);
+      writeLines(line.replace(/^##\s+/, ""), 14, "bold", [22, 32, 50]);
     } else if (line.startsWith("# ")) {
       writeLines(line.replace(/^#\s+/, ""), 17, "bold", [20, 20, 20]);
     } else if (line.startsWith("- ")) {

@@ -22,13 +22,15 @@ export async function generateEstimateAction(
       return { ok: false, error: "Please select both cities." };
     }
 
-    const distanceKm =
-      input.distanceKm && input.distanceKm > 0
-        ? input.distanceKm
-        : estimateDistanceKm(input.fromCity, input.toCity);
+    const statedDistance = input.distanceKm && input.distanceKm > 0;
+    const distanceKm = statedDistance
+      ? input.distanceKm
+      : estimateDistanceKm(input.fromCity, input.toCity);
 
     const normalised: MoveInput = { ...input, distanceKm };
-    const data = await computeEstimate(normalised);
+    const data = await computeEstimate(normalised, {
+      distanceAssumed: !statedDistance,
+    });
     return { ok: true, data };
   } catch (error) {
     console.error("[generateEstimateAction]", error);

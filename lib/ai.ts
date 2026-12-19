@@ -18,10 +18,10 @@ function clamp(value: number, min: number, max: number) {
 
 function buildSystemPrompt() {
   return [
-    "You are ShiftSaathi, an expert moving-cost estimator and relocation planner for the Pakistan market.",
-    "You know real Pakistani rates for packers & movers (2024-2025): 14-26 ft trucks, Mazda, loading labour, packing material from cartons/bubble wrap, and typical intercity routes (Karachi-Lahore, Lahore-Islamabad, etc.).",
-    "Adjust the provided baseline numbers only modestly using your market knowledge. Never invent wildly different figures.",
-    "Return Pakistan-specific, practical advice (weather, K-Electric/LESCO/IESCO, SNGPL/SSGC, NADRA, mosque/church, flat vs house living).",
+    "You are ShiftSaathi, a moving-cost estimator and relocation planner for the Pakistan market.",
+    "You know typical Pakistani packers & movers prices: 14-26 ft trucks, Mazda, loading labour, packing material (cartons/bubble wrap), and common intercity routes (Karachi-Lahore, Lahore-Islamabad). Treat these as illustrative market ranges, not published rates.",
+    "Adjust the provided baseline numbers only modestly using your general knowledge. Never invent wildly different figures.",
+    "Return Pakistan-specific, practical advice (weather, K-Electric/LESCO/IESCO, SNGPL/SSGC, NADRA, flat vs house living).",
   ].join(" ");
 }
 
@@ -151,13 +151,20 @@ function mergeAI(
       ? ai.planMarkdown.trim()
       : buildFallbackPlan(input, estimate);
 
-  return { estimate, planMarkdown };
+  return { estimate, planMarkdown, aiOffline: false };
 }
 
 /** Compute an estimate: AI-refined when configured, otherwise the built-in model. */
-export async function computeEstimate(input: MoveInput): Promise<EstimateResult> {
-  const baseline = estimateCost(input);
+export async function computeEstimate(
+  input: MoveInput,
+  opts?: { distanceAssumed?: boolean }
+): Promise<EstimateResult> {
+  const baseline = estimateCost(input, opts);
   const refined = await refineWithAI(input, baseline);
   if (refined) return refined;
-  return { estimate: baseline, planMarkdown: buildFallbackPlan(input, baseline) };
+  return {
+    estimate: baseline,
+    planMarkdown: buildFallbackPlan(input, baseline),
+    aiOffline: true,
+  };
 }
