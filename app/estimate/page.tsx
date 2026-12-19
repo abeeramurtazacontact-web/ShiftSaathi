@@ -74,10 +74,10 @@ export default async function EstimatePage({
         <Badge variant="accent" className="mb-4">
           {initial ? "Editing a saved estimate" : "Free · no sign-up required"}
         </Badge>
-        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+        <h1 className="display-heading text-4xl sm:text-5xl">
           Plan your move
         </h1>
-        <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+        <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
           Answer a few quick questions and ShiftSaathi will estimate your cost in
           Rupees, break it down, and build a personalised moving plan.
         </p>

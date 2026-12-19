@@ -53,7 +53,7 @@ export default async function DashboardPage() {
     <div className="container py-10 md:py-14">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Your dashboard</h1>
+          <h1 className="text-4xl font-extrabold tracking-tight">Your dashboard</h1>
           <p className="mt-2 text-muted-foreground">
             Signed in as {user.email}
           </p>
@@ -148,7 +148,7 @@ export default async function DashboardPage() {
                         {move.move_type}
                       </Badge>
                     </div>
-                    <CardTitle className="pt-3 text-3xl">
+                    <CardTitle className="pt-3 text-3xl font-extrabold tracking-tight">
                       {formatPKR(total)}
                     </CardTitle>
                     {low != null && high != null && (

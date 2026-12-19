@@ -6,10 +6,10 @@ export function SiteFooter() {
     <footer className="border-t bg-muted/30">
       <div className="container flex flex-col items-center justify-between gap-4 py-8 text-sm text-muted-foreground md:flex-row">
         <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-primary text-primary-foreground">
             <Truck className="h-4 w-4" />
           </span>
-          <span className="font-medium text-foreground">
+          <span className="font-bold tracking-tight text-foreground">
             Shift<span className="text-primary">Saathi</span>
           </span>
         </div>

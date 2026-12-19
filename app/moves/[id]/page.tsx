@@ -58,7 +58,7 @@ export default async function MovePage({
         <DeleteMoveButton id={move.id} />
       </div>
 
-      <h1 className="mb-6 text-2xl font-bold tracking-tight">
+      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">
         {move.from_city} → {move.to_city}
       </h1>
 

@@ -102,7 +102,7 @@ export function EstimateResult({
   }
 
   return (
-    <Card className="overflow-hidden shadow-lg">
+    <Card className="overflow-hidden shadow-soft-lg">
       <CardHeader className="border-b bg-muted/30">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -130,7 +130,7 @@ export function EstimateResult({
 
         <div className="flex flex-wrap items-end justify-between gap-4 pt-2">
           <div>
-            <CardTitle className="text-4xl">
+            <CardTitle className="text-4xl font-extrabold tracking-tight">
               {formatPKR(estimate.total)}
             </CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">

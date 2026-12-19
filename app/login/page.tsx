@@ -27,17 +27,17 @@ export default async function LoginPage({
 
   return (
     <div className="container flex max-w-md flex-col items-center py-12 md:py-20">
-      <Link href="/" className="mb-6 flex items-center gap-2 font-semibold">
-        <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+      <Link href="/" className="mb-6 flex items-center gap-2.5">
+        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
           <Truck className="h-5 w-5" />
         </span>
-        <span className="text-xl tracking-tight">
+        <span className="text-xl font-extrabold tracking-tight">
           Shift<span className="text-primary">Saathi</span>
         </span>
       </Link>
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-2xl">Welcome back</CardTitle>
+          <CardTitle className="text-2xl font-extrabold tracking-tight">Welcome back</CardTitle>
           <p className="text-sm text-muted-foreground">
             Log in to save and manage your move estimates.
           </p>

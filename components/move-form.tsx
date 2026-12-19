@@ -86,8 +86,8 @@ function StepHeading({ step }: { step: number }) {
   ][step];
   return (
     <div>
-      <h2 className="text-xl font-semibold tracking-tight">{copy.title}</h2>
-      <p className="mt-1 text-sm text-muted-foreground">{copy.subtitle}</p>
+      <h2 className="text-2xl font-bold tracking-tight">{copy.title}</h2>
+      <p className="mt-1.5 text-sm text-muted-foreground">{copy.subtitle}</p>
     </div>
   );
 }
@@ -335,7 +335,7 @@ export function MoveForm({
               </div>
 
               {fromCity && toCity && (
-                <div className="flex flex-col gap-3 rounded-lg border bg-muted/30 p-4 sm:flex-row sm:items-end sm:justify-between">
+                <div className="flex flex-col gap-3 rounded-2xl border bg-muted/40 p-4 sm:flex-row sm:items-end sm:justify-between">
                   <div className="space-y-2">
                     <Label htmlFor="distance">Approximate distance (km)</Label>
                     <Input
@@ -376,9 +376,10 @@ export function MoveForm({
                       type="button"
                       onClick={() => setMoveType(type)}
                       className={cn(
-                        "flex flex-col items-center gap-2 rounded-lg border p-4 text-sm font-medium transition-colors hover:border-primary/60 hover:bg-accent/40",
-                        moveType === type &&
-                          "border-primary bg-accent text-accent-foreground"
+                        "flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-sm font-semibold transition-all duration-200 hover:border-primary/50 hover:bg-accent/40",
+                        moveType === type
+                          ? "border-primary bg-accent text-accent-foreground shadow-soft"
+                          : "border-border"
                       )}
                     >
                       <Boxes className="h-5 w-5" />
@@ -540,7 +541,7 @@ export function MoveForm({
           {step === 3 && (
             <div className="space-y-6">
               <div className="grid gap-3 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-4">
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border p-4 transition-colors hover:border-primary/40">
                   <Checkbox
                     checked={needPacking}
                     onCheckedChange={(v) => setNeedPacking(Boolean(v))}
@@ -554,7 +555,7 @@ export function MoveForm({
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-4">
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border p-4 transition-colors hover:border-primary/40">
                   <Checkbox
                     checked={needInsurance}
                     onCheckedChange={(v) => setNeedInsurance(Boolean(v))}
@@ -568,7 +569,7 @@ export function MoveForm({
                     </span>
                   </span>
                 </label>
-                <label className="flex cursor-pointer items-start gap-3 rounded-lg border p-4">
+                <label className="flex cursor-pointer items-start gap-3 rounded-2xl border-2 border-border p-4 transition-colors hover:border-primary/40">
                   <Checkbox
                     checked={hasElevator}
                     onCheckedChange={(v) => setHasElevator(Boolean(v))}
@@ -582,7 +583,7 @@ export function MoveForm({
                     </span>
                   </span>
                 </label>
-                <div className="rounded-lg border p-4">
+                <div className="rounded-2xl border-2 border-border p-4">
                   <Label htmlFor="floors">Stairs / floors to climb</Label>
                   <div className="mt-2 flex items-center gap-3">
                     <Input
@@ -608,7 +609,7 @@ export function MoveForm({
 
               <Separator />
 
-              <div className="rounded-lg bg-muted/40 p-4">
+              <div className="rounded-2xl bg-muted/60 p-5">
                 <p className="text-sm font-semibold">Review</p>
                 <dl className="mt-3 grid gap-2 text-sm sm:grid-cols-2">
                   <ReviewRow label="Route">
@@ -685,7 +686,7 @@ export function MoveForm({
       {estimate && !loading && (
         <div ref={resultRef} className="scroll-mt-20 space-y-4">
           <div className="flex items-center justify-between">
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-2xl font-bold tracking-tight">
               Your estimate & plan
             </h2>
             <Button variant="ghost" size="sm" onClick={reset}>

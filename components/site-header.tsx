@@ -21,16 +21,16 @@ export async function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 w-full border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
+        <Link href="/" className="flex items-center gap-2.5 font-semibold">
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
             <Truck className="h-5 w-5" />
           </span>
-          <span className="text-lg tracking-tight">
+          <span className="text-xl font-extrabold tracking-tight">
             Shift<span className="text-primary">Saathi</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
+        <nav className="hidden items-center gap-7 text-sm font-semibold text-muted-foreground md:flex">
           <Link href="/#features" className="transition-colors hover:text-foreground">
             Features
           </Link>

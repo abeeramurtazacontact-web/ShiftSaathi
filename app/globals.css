@@ -4,30 +4,30 @@
 
 @layer base {
   :root {
-    /* Soft teal / mint + warm peach palette — light */
-    --background: 170 44% 98.5%;
-    --foreground: 197 32% 13%;
+    /* Soft teal / mint + warm peach palette — light (inDrive-style: clean white, high contrast) */
+    --background: 0 0% 100%;
+    --foreground: 200 30% 11%;
     --card: 0 0% 100%;
-    --card-foreground: 197 32% 13%;
+    --card-foreground: 200 30% 11%;
     --popover: 0 0% 100%;
-    --popover-foreground: 197 32% 13%;
+    --popover-foreground: 200 30% 11%;
     /* Primary: soft teal */
     --primary: 173 66% 33%;
     --primary-foreground: 0 0% 100%;
     /* Secondary / muted: gentle mint */
-    --secondary: 172 40% 95%;
-    --secondary-foreground: 197 32% 18%;
-    --muted: 174 32% 96%;
-    --muted-foreground: 199 16% 43%;
+    --secondary: 172 42% 95%;
+    --secondary-foreground: 200 30% 14%;
+    --muted: 180 24% 97%;
+    --muted-foreground: 200 14% 40%;
     /* Accent: warm peach / coral */
-    --accent: 20 100% 94%;
-    --accent-foreground: 15 76% 42%;
+    --accent: 20 100% 95%;
+    --accent-foreground: 15 78% 40%;
     --destructive: 4 78% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 174 26% 90%;
-    --input: 174 26% 90%;
+    --border: 185 18% 90%;
+    --input: 185 18% 89%;
     --ring: 173 66% 40%;
-    --radius: 0.9rem;
+    --radius: 1rem;
   }
 
   .dark {
@@ -75,17 +75,22 @@
   .text-balance {
     text-wrap: balance;
   }
+  /* Bold inDrive-style display headings: heavy weight, tight tracking & leading */
+  .display-heading {
+    @apply font-extrabold tracking-tighter;
+    line-height: 1.05;
+  }
   /* Teal → coral gradient for headline accents */
   .text-gradient {
-    @apply bg-gradient-to-r from-primary via-primary to-accent-foreground bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-primary to-accent-foreground bg-clip-text text-transparent;
   }
   /* Soft, premium elevation */
   .shadow-soft {
-    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04),
-      0 10px 26px -12px hsl(var(--foreground) / 0.14);
+    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05),
+      0 12px 30px -14px hsl(var(--foreground) / 0.16);
   }
   .shadow-soft-lg {
-    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.05),
-      0 28px 56px -20px hsl(var(--foreground) / 0.18);
+    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.06),
+      0 30px 60px -24px hsl(var(--foreground) / 0.22);
   }
 }
