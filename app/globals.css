@@ -4,48 +4,52 @@
 
 @layer base {
   :root {
-    --background: 210 40% 99%;
-    --foreground: 222 47% 11%;
+    /* Soft teal / mint + warm peach palette — light */
+    --background: 170 44% 98.5%;
+    --foreground: 197 32% 13%;
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    --card-foreground: 197 32% 13%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 168 76% 32%;
+    --popover-foreground: 197 32% 13%;
+    /* Primary: soft teal */
+    --primary: 173 66% 33%;
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%;
-    --accent: 168 60% 95%;
-    --accent-foreground: 168 76% 22%;
-    --destructive: 0 72% 51%;
+    /* Secondary / muted: gentle mint */
+    --secondary: 172 40% 95%;
+    --secondary-foreground: 197 32% 18%;
+    --muted: 174 32% 96%;
+    --muted-foreground: 199 16% 43%;
+    /* Accent: warm peach / coral */
+    --accent: 20 100% 94%;
+    --accent-foreground: 15 76% 42%;
+    --destructive: 4 78% 56%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 168 76% 32%;
-    --radius: 0.75rem;
+    --border: 174 26% 90%;
+    --input: 174 26% 90%;
+    --ring: 173 66% 40%;
+    --radius: 0.9rem;
   }
 
   .dark {
-    --background: 222 47% 7%;
-    --foreground: 210 40% 98%;
-    --card: 222 44% 10%;
-    --card-foreground: 210 40% 98%;
-    --popover: 222 44% 10%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 168 70% 42%;
-    --primary-foreground: 222 47% 7%;
-    --secondary: 217 33% 17%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217 33% 17%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 217 33% 17%;
-    --accent-foreground: 168 70% 60%;
-    --destructive: 0 63% 45%;
+    --background: 197 30% 8%;
+    --foreground: 170 25% 96%;
+    --card: 197 28% 11%;
+    --card-foreground: 170 25% 96%;
+    --popover: 197 28% 11%;
+    --popover-foreground: 170 25% 96%;
+    --primary: 172 62% 55%;
+    --primary-foreground: 197 45% 8%;
+    --secondary: 197 20% 18%;
+    --secondary-foreground: 170 25% 96%;
+    --muted: 197 20% 18%;
+    --muted-foreground: 180 14% 66%;
+    --accent: 18 42% 22%;
+    --accent-foreground: 22 92% 78%;
+    --destructive: 4 66% 50%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 33% 20%;
-    --input: 217 33% 20%;
-    --ring: 168 70% 42%;
+    --border: 197 18% 22%;
+    --input: 197 18% 22%;
+    --ring: 172 62% 55%;
   }
 }
 
@@ -70,5 +74,18 @@
   }
   .text-balance {
     text-wrap: balance;
+  }
+  /* Teal → coral gradient for headline accents */
+  .text-gradient {
+    @apply bg-gradient-to-r from-primary via-primary to-accent-foreground bg-clip-text text-transparent;
+  }
+  /* Soft, premium elevation */
+  .shadow-soft {
+    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04),
+      0 10px 26px -12px hsl(var(--foreground) / 0.14);
+  }
+  .shadow-soft-lg {
+    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.05),
+      0 28px 56px -20px hsl(var(--foreground) / 0.18);
   }
 }

@@ -24,7 +24,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CITY_NAMES } from "@/lib/cities";
-import { formatPKR } from "@/lib/utils";
+import { cn, formatPKR } from "@/lib/utils";
 
 const features = [
   {
@@ -99,8 +99,12 @@ export default function LandingPage() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="hero-grid absolute inset-0 -z-10 opacity-40" />
-        <div className="absolute inset-0 -z-10 bg-gradient-to-b from-background via-background/60 to-background" />
+        <div className="hero-grid absolute inset-0 -z-10 opacity-30" />
+        <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden">
+          <div className="absolute -left-24 -top-24 h-80 w-80 rounded-full bg-primary/25 blur-3xl" />
+          <div className="absolute right-0 top-0 h-80 w-80 translate-x-1/3 rounded-full bg-accent/70 blur-3xl" />
+          <div className="absolute bottom-0 left-1/3 h-72 w-72 rounded-full bg-accent/40 blur-3xl" />
+        </div>
         <div className="container grid items-center gap-12 py-16 md:py-24 lg:grid-cols-2">
           <div className="flex flex-col items-start">
             <Badge variant="accent" className="mb-5 gap-1.5 py-1.5 pl-2 pr-3">
@@ -109,7 +113,7 @@ export default function LandingPage() {
             </Badge>
             <h1 className="text-balance text-4xl font-bold tracking-tight sm:text-5xl lg:text-6xl">
               Move across Pakistan without{" "}
-              <span className="text-primary">guessing the cost</span>
+              <span className="text-gradient">guessing the cost</span>
             </h1>
             <p className="mt-5 max-w-xl text-lg text-muted-foreground">
               ShiftSaathi estimates your shifting cost in Rupees, breaks it down
@@ -143,7 +147,7 @@ export default function LandingPage() {
 
           {/* Sample estimate card */}
           <div className="relative">
-            <Card className="mx-auto w-full max-w-md shadow-xl">
+            <Card className="mx-auto w-full max-w-md shadow-soft-lg">
               <CardHeader>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -219,10 +223,20 @@ export default function LandingPage() {
             </p>
           </div>
           <div className="mt-14 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((feature) => (
-              <Card key={feature.title} className="h-full">
+            {features.map((feature, index) => (
+              <Card
+                key={feature.title}
+                className="h-full transition-shadow hover:shadow-soft-lg"
+              >
                 <CardHeader>
-                  <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                  <span
+                    className={cn(
+                      "flex h-11 w-11 items-center justify-center rounded-xl",
+                      index % 3 === 0 && "bg-primary/10 text-primary",
+                      index % 3 === 1 && "bg-accent text-accent-foreground",
+                      index % 3 === 2 && "bg-secondary text-primary"
+                    )}
+                  >
                     <feature.icon className="h-5 w-5" />
                   </span>
                   <CardTitle className="pt-3 text-lg">{feature.title}</CardTitle>
@@ -252,10 +266,10 @@ export default function LandingPage() {
           <div className="mt-14 grid gap-8 md:grid-cols-3">
             {steps.map((step, index) => (
               <div key={step.title} className="relative flex flex-col items-center text-center">
-                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/20">
+                <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
                   <step.icon className="h-6 w-6" />
                 </span>
-                <span className="mt-4 text-xs font-semibold uppercase tracking-wider text-primary">
+                <span className="mt-4 text-xs font-semibold uppercase tracking-wider text-accent-foreground">
                   Step {index + 1}
                 </span>
                 <h3 className="mt-1 text-lg font-semibold">{step.title}</h3>
@@ -271,10 +285,10 @@ export default function LandingPage() {
       {/* CTA */}
       <section className="pb-24">
         <div className="container">
-          <Card className="relative overflow-hidden border-primary/20 bg-primary/5">
+          <Card className="relative overflow-hidden border-primary/20 bg-gradient-to-br from-primary/10 via-background to-accent/70">
             <div className="hero-grid absolute inset-0 opacity-30" />
             <CardContent className="relative flex flex-col items-center gap-6 px-6 py-14 text-center">
-              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+              <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-lg shadow-primary/25">
                 <Truck className="h-6 w-6" />
               </span>
               <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
