@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { Truck } from "lucide-react";
 
 import { AuthForm } from "@/components/auth-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
+import { translate, type Lang } from "@/lib/i18n";
 
 export const metadata = { title: "Log in — ShiftSaathi" };
 
@@ -14,6 +16,7 @@ export default async function LoginPage({
   searchParams: { next?: string };
 }) {
   const next = searchParams.next || "/dashboard";
+  const lang: Lang = cookies().get("lang")?.value === "ur" ? "ur" : "en";
 
   try {
     const supabase = createClient();
@@ -31,15 +34,17 @@ export default async function LoginPage({
         <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
           <Truck className="h-5 w-5" />
         </span>
-        <span className="text-xl font-extrabold tracking-tight">
+        <span className="display-heading text-xl font-semibold tracking-tight">
           Shift<span className="text-primary">Saathi</span>
         </span>
       </Link>
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-2xl font-extrabold tracking-tight">Welcome back</CardTitle>
+          <CardTitle className="display-heading text-2xl font-semibold tracking-tight">
+            {translate(lang, "auth.welcome")}
+          </CardTitle>
           <p className="text-sm text-muted-foreground">
-            Log in to save and manage your move estimates.
+            {translate(lang, "auth.loginSub")}
           </p>
         </CardHeader>
         <CardContent>

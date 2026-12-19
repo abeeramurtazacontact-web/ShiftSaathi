@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import {
   ArrowRight,
   CalendarDays,
@@ -23,16 +24,20 @@ import {
 import { DeleteMoveButton } from "@/components/delete-move-button";
 import { createClient } from "@/lib/supabase/server";
 import { formatDate, formatPKR } from "@/lib/utils";
+import { translate, type Lang } from "@/lib/i18n";
 import type { MoveRecord } from "@/types";
 
 export const metadata: Metadata = { title: "Dashboard — ShiftSaathi" };
 
 export default async function DashboardPage() {
+  const lang: Lang = cookies().get("lang")?.value === "ur" ? "ur" : "en";
+  const tr = (key: Parameters<typeof translate>[1]) => translate(lang, key);
+
   let supabase;
   try {
     supabase = createClient();
   } catch {
-    return <ConfigNotice />;
+    return <ConfigNotice lang={lang} />;
   }
 
   const {
@@ -53,15 +58,17 @@ export default async function DashboardPage() {
     <div className="container py-10 md:py-14">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h1 className="text-4xl font-extrabold tracking-tight">Your dashboard</h1>
-          <p className="mt-2 text-muted-foreground">
-            Signed in as {user.email}
+          <h1 className="display-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+            {tr("dash.title")}
+          </h1>
+          <p className="mt-2 text-sm text-muted-foreground">
+            {tr("dash.signedIn")} {user.email}
           </p>
         </div>
         <Button asChild>
           <Link href="/estimate">
             <PlusCircle className="h-4 w-4" />
-            New estimate
+            {tr("dash.newEstimate")}
           </Link>
         </Button>
       </div>
@@ -71,17 +78,17 @@ export default async function DashboardPage() {
         <div className="mt-8 grid gap-4 sm:grid-cols-3">
           <StatCard
             icon={<Package className="h-5 w-5" />}
-            label="Saved estimates"
+            label={tr("dash.saved")}
             value={String(moves.length)}
           />
           <StatCard
             icon={<Wallet className="h-5 w-5" />}
-            label="Combined value"
+            label={tr("dash.combined")}
             value={formatPKR(totalSpend, { compact: true })}
           />
           <StatCard
             icon={<Sparkles className="h-5 w-5" />}
-            label="AI-assisted"
+            label={tr("dash.aiAssisted")}
             value={String(
               moves.filter((m) => m.cost_breakdown?.source === "ai").length
             )}
@@ -94,9 +101,7 @@ export default async function DashboardPage() {
         {error && (
           <Card>
             <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              Could not load your estimates. Make sure the{" "}
-              <code className="rounded bg-muted px-1">moves</code> table exists
-              (run <code className="rounded bg-muted px-1">supabase/schema.sql</code>).
+              {tr("dash.loadError")}
             </CardContent>
           </Card>
         )}
@@ -108,14 +113,16 @@ export default async function DashboardPage() {
                 <Package className="h-6 w-6" />
               </span>
               <div>
-                <h2 className="text-lg font-semibold">No estimates yet</h2>
+                <h2 className="display-heading text-lg font-semibold">
+                  {tr("dash.noEstimates")}
+                </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Create your first move estimate and it will appear here.
+                  {tr("dash.noEstimatesSub")}
                 </p>
               </div>
               <Button asChild>
                 <Link href="/estimate">
-                  Estimate my move
+                  {tr("nav.estimateCta")}
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Button>
@@ -148,12 +155,12 @@ export default async function DashboardPage() {
                         {move.move_type}
                       </Badge>
                     </div>
-                    <CardTitle className="pt-3 text-3xl font-extrabold tracking-tight">
+                    <CardTitle className="price pt-3 text-3xl font-semibold tracking-tight">
                       {formatPKR(total)}
                     </CardTitle>
                     {low != null && high != null && (
-                      <CardDescription>
-                        Range {formatPKR(low)} – {formatPKR(high)}
+                      <CardDescription className="price">
+                        {tr("dash.range")} {formatPKR(low)} – {formatPKR(high)}
                       </CardDescription>
                     )}
                     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pt-2 text-xs text-muted-foreground">
@@ -163,19 +170,23 @@ export default async function DashboardPage() {
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <Package className="h-3.5 w-3.5" />
-                        {(move.items?.length ?? 0)} item lines
+                        {move.items?.length ?? 0} {tr("dash.itemLines")}
                       </span>
-                      <span>Saved {formatDate(move.created_at)}</span>
+                      <span>
+                        {tr("dash.savedOn")} {formatDate(move.created_at)}
+                      </span>
                     </div>
                   </CardHeader>
                   <CardContent className="mt-auto flex items-center justify-between gap-2 pt-0">
                     <Button asChild variant="outline" size="sm">
-                      <Link href={`/moves/${move.id}`}>View plan</Link>
+                      <Link href={`/moves/${move.id}`}>
+                        {tr("dash.viewPlan")}
+                      </Link>
                     </Button>
                     <div className="flex items-center gap-1">
                       <Button asChild variant="ghost" size="sm">
                         <Link href={`/estimate?edit=${move.id}`}>
-                          Re-estimate
+                          {tr("dash.reestimate")}
                         </Link>
                       </Button>
                       <DeleteMoveButton id={move.id} label="" />
@@ -208,28 +219,28 @@ function StatCard({
         </span>
         <div>
           <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="text-xl font-semibold">{value}</p>
+          <p className="price text-xl font-semibold">{value}</p>
         </div>
       </CardContent>
     </Card>
   );
 }
 
-function ConfigNotice() {
+function ConfigNotice({ lang }: { lang: Lang }) {
   return (
     <div className="container max-w-xl py-20">
       <Card>
         <CardHeader>
-          <CardTitle>Supabase not configured</CardTitle>
-          <CardDescription>
-            Add your Supabase credentials to{" "}
-            <code className="rounded bg-muted px-1">.env.local</code> and run the
-            schema to enable accounts and the dashboard.
-          </CardDescription>
+          <CardTitle className="display-heading text-xl font-semibold">
+            {translate(lang, "dash.configTitle")}
+          </CardTitle>
+          <CardDescription>{translate(lang, "dash.configBody")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button asChild>
-            <Link href="/estimate">Estimate without an account</Link>
+            <Link href="/estimate">
+              {translate(lang, "dash.estimateWithout")}
+            </Link>
           </Button>
         </CardContent>
       </Card>

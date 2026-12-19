@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 
 import { MoveForm, type MoveFormInitial } from "@/components/move-form";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/server";
+import { translate, type Lang } from "@/lib/i18n";
 import type { CostEstimate, MoveRecord, MoveType } from "@/types";
 
 export const metadata: Metadata = {
@@ -43,10 +45,13 @@ function rowToInitial(row: MoveRecord): MoveFormInitial {
 export default async function EstimatePage({
   searchParams,
 }: {
-  searchParams: { edit?: string };
+  searchParams: { edit?: string; example?: string };
 }) {
   let isSignedIn = false;
   let initial: MoveFormInitial | undefined;
+
+  const cookieLang = cookies().get("lang")?.value;
+  const lang: Lang = cookieLang === "ur" ? "ur" : "en";
 
   try {
     const supabase = createClient();
@@ -72,18 +77,23 @@ export default async function EstimatePage({
     <div className="container max-w-3xl py-10 md:py-14">
       <div className="mb-8 text-center">
         <Badge variant="accent" className="mb-4">
-          {initial ? "Editing a saved estimate" : "Free · no sign-up required"}
+          {initial
+            ? translate(lang, "estimate.badge.edit")
+            : translate(lang, "estimate.badge.free")}
         </Badge>
         <h1 className="display-heading text-4xl sm:text-5xl">
-          Plan your move
+          {translate(lang, "estimate.title")}
         </h1>
         <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
-          Answer a few quick questions and ShiftSaathi will estimate your cost in
-          Rupees, break it down, and build a personalised moving plan.
+          {translate(lang, "estimate.subtitle")}
         </p>
       </div>
 
-      <MoveForm isSignedIn={isSignedIn} initial={initial} />
+      <MoveForm
+        isSignedIn={isSignedIn}
+        initial={initial}
+        autoExample={searchParams.example === "1"}
+      />
     </div>
   );
 }

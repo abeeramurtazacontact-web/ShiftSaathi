@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
+import { useLanguage } from "@/components/language-provider";
 import { createClient } from "@/lib/supabase/client";
 
 function GoogleIcon() {
@@ -43,6 +44,7 @@ export function AuthForm({
   next?: string;
 }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [email, setEmail] = React.useState("");
   const [password, setPassword] = React.useState("");
   const [loading, setLoading] = React.useState(false);
@@ -66,11 +68,11 @@ export function AuthForm({
         });
         if (error) throw error;
         if (data.session) {
-          toast.success("Welcome to ShiftSaathi!");
+          toast.success(t("auth.welcomeToast"));
           router.push(next);
           router.refresh();
         } else {
-          toast.success("Check your email to confirm your account.");
+          toast.success(t("auth.confirmEmail"));
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -78,13 +80,13 @@ export function AuthForm({
           password,
         });
         if (error) throw error;
-        toast.success("Welcome back!");
+        toast.success(t("auth.welcomeBackToast"));
         router.push(next);
         router.refresh();
       }
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Authentication failed"
+        error instanceof Error ? error.message : t("auth.failed")
       );
     } finally {
       setLoading(false);
@@ -104,7 +106,7 @@ export function AuthForm({
       if (error) throw error;
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not start Google sign-in"
+        error instanceof Error ? error.message : t("auth.googleFailed")
       );
       setGoogleLoading(false);
     }
@@ -124,19 +126,19 @@ export function AuthForm({
         ) : (
           <GoogleIcon />
         )}
-        Continue with Google
+        {t("auth.google")}
       </Button>
 
       <div className="relative">
         <Separator />
         <span className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 bg-background px-2 text-xs text-muted-foreground">
-          or
+          {t("auth.or")}
         </span>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">{t("auth.email")}</Label>
           <Input
             id="email"
             type="email"
@@ -148,7 +150,7 @@ export function AuthForm({
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">{t("auth.password")}</Label>
           <Input
             id="password"
             type="password"
@@ -162,17 +164,17 @@ export function AuthForm({
         </div>
         <Button type="submit" className="w-full" disabled={loading}>
           {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-          {isSignup ? "Create account" : "Log in"}
+          {isSignup ? t("auth.create") : t("auth.login")}
         </Button>
       </form>
 
       <p className="text-center text-sm text-muted-foreground">
-        {isSignup ? "Already have an account? " : "New to ShiftSaathi? "}
+        {isSignup ? t("auth.haveAccount") : t("auth.newHere")}{" "}
         <Link
           href={isSignup ? "/login" : "/signup"}
           className="font-medium text-primary hover:underline"
         >
-          {isSignup ? "Log in" : "Create an account"}
+          {isSignup ? t("auth.login") : t("auth.createLink")}
         </Link>
       </p>
     </div>

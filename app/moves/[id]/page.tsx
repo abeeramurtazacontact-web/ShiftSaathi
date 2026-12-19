@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { ArrowLeft } from "lucide-react";
 
 import { EstimateResult } from "@/components/estimate-result";
 import { DeleteMoveButton } from "@/components/delete-move-button";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/server";
+import { translate, type Lang } from "@/lib/i18n";
 import type { CostEstimate, MoveRecord, MoveType } from "@/types";
 
 export const metadata: Metadata = { title: "Saved estimate — ShiftSaathi" };
@@ -16,6 +18,7 @@ export default async function MovePage({
 }: {
   params: { id: string };
 }) {
+  const lang: Lang = cookies().get("lang")?.value === "ur" ? "ur" : "en";
   const supabase = createClient();
   const {
     data: { user },
@@ -52,13 +55,13 @@ export default async function MovePage({
         <Button asChild variant="ghost" size="sm">
           <Link href="/dashboard">
             <ArrowLeft className="h-4 w-4" />
-            Dashboard
+            {translate(lang, "moves.back")}
           </Link>
         </Button>
         <DeleteMoveButton id={move.id} />
       </div>
 
-      <h1 className="mb-6 text-3xl font-extrabold tracking-tight">
+      <h1 className="display-heading mb-6 text-3xl font-semibold tracking-tight">
         {move.from_city} → {move.to_city}
       </h1>
 

@@ -15,10 +15,12 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useLanguage } from "@/components/language-provider";
 import { createClient } from "@/lib/supabase/client";
 
 export function UserNav({ email }: { email: string }) {
   const router = useRouter();
+  const { t } = useLanguage();
   const [loading, setLoading] = React.useState(false);
 
   async function signOut() {
@@ -26,11 +28,11 @@ export function UserNav({ email }: { email: string }) {
       setLoading(true);
       const supabase = createClient();
       await supabase.auth.signOut();
-      toast.success("Signed out");
+      toast.success(t("user.signedOut"));
       router.push("/");
       router.refresh();
     } catch {
-      toast.error("Could not sign out");
+      toast.error(t("user.signOutError"));
     } finally {
       setLoading(false);
     }
@@ -41,7 +43,7 @@ export function UserNav({ email }: { email: string }) {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label="Account">
+        <Button variant="ghost" size="icon" aria-label={t("user.account")}>
           <span className="flex h-7 w-7 items-center justify-center rounded-full bg-primary/15 text-xs font-semibold text-primary">
             {initial}
           </span>
@@ -50,19 +52,19 @@ export function UserNav({ email }: { email: string }) {
       <DropdownMenuContent align="end" className="w-56">
         <DropdownMenuLabel className="flex flex-col">
           <span className="text-xs font-normal text-muted-foreground">
-            Signed in as
+            {t("user.signedInAs")}
           </span>
           <span className="truncate text-sm">{email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/dashboard" className="cursor-pointer">
-            <LayoutDashboard /> Dashboard
+            <LayoutDashboard /> {t("nav.dashboard")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/estimate" className="cursor-pointer">
-            <User /> New estimate
+            <User /> {t("user.newEstimate")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -73,7 +75,7 @@ export function UserNav({ email }: { email: string }) {
             if (!loading) signOut();
           }}
         >
-          <LogOut /> Sign out
+          <LogOut /> {t("user.signOut")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
