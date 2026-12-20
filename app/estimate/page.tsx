@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
 import { MoveForm, type MoveFormInitial } from "@/components/move-form";
+import { MoveJourneyStrip } from "@/components/move-journey-strip";
 import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { translate, type Lang } from "@/lib/i18n";
@@ -88,6 +89,8 @@ export default async function EstimatePage({
           {translate(lang, "estimate.subtitle")}
         </p>
       </div>
+
+      <MoveJourneyStrip className="mb-8" />
 
       <MoveForm
         isSignedIn={isSignedIn}

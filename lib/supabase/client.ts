@@ -1,12 +1,22 @@
 import { createBrowserClient } from "@supabase/ssr";
 
 export function createClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
 
-  if (!url || !anonKey) {
+  let validUrl = false;
+  if (url) {
+    try {
+      const parsed = new URL(url);
+      validUrl = parsed.protocol === "http:" || parsed.protocol === "https:";
+    } catch {
+      validUrl = false;
+    }
+  }
+
+  if (!url || !anonKey || !validUrl) {
     throw new Error(
-      "Missing Supabase env vars. Add NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY to .env.local"
+      "Missing or invalid Supabase env vars. Set NEXT_PUBLIC_SUPABASE_URL (https://...) and NEXT_PUBLIC_SUPABASE_ANON_KEY."
     );
   }
 

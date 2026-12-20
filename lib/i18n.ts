@@ -13,6 +13,33 @@ const en: Strings = {
   "nav.langSwitch": "اردو",
   "nav.langSwitchAria": "Switch to Urdu",
   "nav.menu": "Menu",
+  "nav.tools": "Tools",
+  "nav.trueCost": "True Cost",
+  "nav.quoteCoach": "Quote Coach",
+  "nav.inventory": "Inventory",
+  "nav.roommates": "Roommate Lab",
+  "nav.homeHunt": "Home Hunt",
+  "nav.runSheet": "Run Sheet",
+
+  // More tools (landing + estimate next steps)
+  "moreTools.title": "More tools for your move",
+  "moreTools.subtitle":
+    "Everything from comparing homes to moving-day handover — runs in your browser with no account needed.",
+  "moreTools.trueCost.body":
+    "Compare up to 3 homes with deposit, bills, backup power, commute, and move cost.",
+  "moreTools.quoteCoach.body":
+    "Spot hidden charges across 3 mover quotes with EN, Urdu & Roman Urdu call scripts.",
+  "moreTools.inventory.body":
+    "Room-by-room item counts, fragile tags, 1-page handover sheet, and estimate prefill.",
+  "moreTools.roommates.body":
+    "Pass-the-phone 10-question quiz, compatibility matrix, and printable House Agreement.",
+  "moreTools.homeHunt.body":
+    "Google search links, broker WhatsApp scripts, visit checklist, and local shortlist.",
+  "moreTools.runSheet.body":
+    "Hour-by-hour moving day timeline with countdown, checkboxes, and 1-page print.",
+  "nextSteps.title": "Next steps for your move",
+  "nextSteps.subtitle":
+    "Your estimate range and route are ready to use inside these tools on this device.",
 
   // Hero
   "hero.badge": "Built for Pakistani movers",
@@ -394,6 +421,32 @@ const ur: Strings = {
   "nav.langSwitch": "English",
   "nav.langSwitchAria": "انگریزی میں بدلیں",
   "nav.menu": "مینو",
+  "nav.tools": "ٹولز",
+  "nav.trueCost": "اصل خرچ",
+  "nav.quoteCoach": "کوٹ کوچ",
+  "nav.inventory": "سامان کی فہرست",
+  "nav.roommates": "روم میٹ لیب",
+  "nav.homeHunt": "گھر تلاش",
+  "nav.runSheet": "منتقلی شیڈول",
+
+  "moreTools.title": "آپ کی منتقلی کے لیے مزید ٹولز",
+  "moreTools.subtitle":
+    "گھر کے موازنے سے لے کر منتقلی کے دن تک — اکاؤنٹ کے بغیر آپ کے براؤزر میں۔",
+  "moreTools.trueCost.body":
+    "ڈپازٹ، بل، بیک اپ پاور، سفر اور منتقلی ملا کر ۳ گھروں کا موازنہ کریں۔",
+  "moreTools.quoteCoach.body":
+    "۳ موور ریٹس میں پوشیدہ چارجز پکڑیں اور ۳ زبانوں میں کال اسکرپٹ لیں۔",
+  "moreTools.inventory.body":
+    "کمرے کے حساب سے سامان، نازک ٹیگ، ۱ صفحہ ہینڈ اوور شیٹ اور تخمینے میں منتقلی۔",
+  "moreTools.roommates.body":
+    "ایک فون پر ۱۰ سوالات کا کوئز، مطابقت میٹرکس اور گھر کا معاہدہ۔",
+  "moreTools.homeHunt.body":
+    "گوگل سرچ لنکس، بروکر وہاٹس ایپ پیغام، وزٹ چیک لسٹ اور شارٹ لسٹ۔",
+  "moreTools.runSheet.body":
+    "کاؤنٹ ڈاؤن، چیک باکس اور ۱ صفحہ پرنٹ کے ساتھ گھنٹہ وار شیڈول۔",
+  "nextSteps.title": "اگلے مراحل",
+  "nextSteps.subtitle":
+    "آپ کے تخمینے کی حد اور راستہ اسی ڈیوائس پر ان ٹولز میں استعمال کے لیے تیار ہیں۔",
 
   "hero.badge": "پاکستانی گھریلو منتقلی کے لیے",
   "hero.title.1": "منتقلی ایک سر درد ہے۔",

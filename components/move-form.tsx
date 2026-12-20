@@ -45,6 +45,7 @@ import { generateEstimateAction } from "@/app/actions/moves";
 import { CITY_NAMES, estimateDistanceKm } from "@/lib/cities";
 import { buildExampleText, parseMoveText } from "@/lib/parse";
 import { DEFAULT_ITEMS_BY_TYPE, FLAT_CATALOG, ITEM_CATEGORIES } from "@/lib/items";
+import { decodeInventoryFromHash } from "@/lib/inventory";
 import type { TKey } from "@/lib/i18n";
 import { cn, formatDate } from "@/lib/utils";
 import { MOVE_TYPES, type CostEstimate, type MoveItem, type MoveType } from "@/types";
@@ -281,7 +282,27 @@ export function MoveForm({
 
   // "Try an example" deep-link: prefill once on mount.
   React.useEffect(() => {
-    if (autoExample && !initial) applyExample();
+    if (autoExample && !initial) {
+      applyExample();
+      return;
+    }
+    if (!initial && typeof window !== "undefined" && window.location.hash.includes("inventory=")) {
+      const fromInventory = decodeInventoryFromHash(window.location.hash);
+      if (fromInventory) {
+        const totalQty = Object.values(fromInventory).reduce((s, n) => s + (n > 0 ? n : 0), 0);
+        const suggestedType: MoveType =
+          totalQty >= 18 ? "3 Bedroom" : totalQty >= 8 ? "2 Bedroom" : "1 Bedroom";
+        setSelected(fromInventory);
+        if (!moveType) setMoveType(suggestedType);
+        setMode("questions");
+        setStep(0);
+        toast.success(
+          lang === "ur"
+            ? `انوینٹری سے ${totalQty} اشیاء شامل ہو گئیں — اب شہر اور تاریخ منتخب کریں`
+            : `${totalQty} items loaded from inventory — pick your cities & date to continue`
+        );
+      }
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -295,7 +316,24 @@ export function MoveForm({
   }, [pendingAuto, fromCity, toCity, moveType, moveDate]);
 
   async function generate() {
-    if (!moveType) return;
+    if (!fromCity || !toCity) {
+      setStep(0);
+      toast.error(
+        lang === "ur"
+          ? "براہِ کرم روانگی اور منزل کا شہر منتخب کریں"
+          : "Please select both your starting and destination cities first."
+      );
+      return;
+    }
+    if (!moveType) {
+      setStep(1);
+      toast.error(
+        lang === "ur"
+          ? "براہِ کرم منتقلی کی قسم منتخب کریں"
+          : "Please choose your move size before getting an estimate."
+      );
+      return;
+    }
     setLoading(true);
     setEstimate(null);
     setPlanMarkdown("");

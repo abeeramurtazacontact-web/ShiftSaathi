@@ -7,6 +7,7 @@ import { ArrowLeft } from "lucide-react";
 import { EstimateResult } from "@/components/estimate-result";
 import { DeleteMoveButton } from "@/components/delete-move-button";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createClient } from "@/lib/supabase/server";
 import { translate, type Lang } from "@/lib/i18n";
 import type { CostEstimate, MoveRecord, MoveType } from "@/types";
@@ -19,12 +20,35 @@ export default async function MovePage({
   params: { id: string };
 }) {
   const lang: Lang = cookies().get("lang")?.value === "ur" ? "ur" : "en";
-  const supabase = createClient();
+
+  let supabase;
+  try {
+    supabase = createClient();
+  } catch {
+    return (
+      <div className="container max-w-xl py-20">
+        <Card>
+          <CardHeader>
+            <CardTitle className="display-heading text-xl font-semibold">
+              {translate(lang, "dash.configTitle")}
+            </CardTitle>
+            <CardDescription>{translate(lang, "dash.configBody")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild>
+              <Link href="/estimate">{translate(lang, "dash.estimateWithout")}</Link>
+            </Button>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (!user) redirect(`/login?next=/moves/${params.id}`);
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/moves/${params.id}`)}`);
 
   const { data } = await supabase
     .from("moves")

@@ -1,9 +1,11 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   Check,
   Copy,
@@ -34,8 +36,8 @@ import { useLanguage } from "@/components/language-provider";
 import { saveMoveAction } from "@/app/actions/moves";
 import {
   buildShareText,
+  buildWhatsAppShareUrl,
   downloadEstimatePdf,
-  openWhatsAppShare,
   type ReportMeta,
 } from "@/lib/report";
 import { formatDate, formatPKR } from "@/lib/utils";
@@ -72,15 +74,15 @@ function ConfRow({
 
 function Checklist() {
   const { t } = useLanguage();
-  const items = [
-    t("checklist.c1"),
-    t("checklist.c2"),
-    t("checklist.c3"),
-    t("checklist.c4"),
-    t("checklist.c5"),
-    t("checklist.c6"),
+  const items: { id: string; label: string }[] = [
+    { id: "c1", label: t("checklist.c1") },
+    { id: "c2", label: t("checklist.c2") },
+    { id: "c3", label: t("checklist.c3") },
+    { id: "c4", label: t("checklist.c4") },
+    { id: "c5", label: t("checklist.c5") },
+    { id: "c6", label: t("checklist.c6") },
   ];
-  const storageKey = "shiftssaathi:checklist";
+  const storageKey = "shiftsaathi:checklist:v2";
   const [done, setDone] = React.useState<Record<string, boolean>>({});
 
   React.useEffect(() => {
@@ -92,9 +94,9 @@ function Checklist() {
     }
   }, []);
 
-  function toggle(label: string) {
+  function toggle(id: string) {
     setDone((prev) => {
-      const next = { ...prev, [label]: !prev[label] };
+      const next = { ...prev, [id]: !prev[id] };
       try {
         window.localStorage.setItem(storageKey, JSON.stringify(next));
       } catch {
@@ -109,16 +111,16 @@ function Checklist() {
       <h3 className="text-lg font-bold tracking-tight">{t("checklist.title")}</h3>
       <p className="mt-0.5 text-sm text-muted-foreground">{t("checklist.sub")}</p>
       <ul className="mt-3 space-y-2">
-        {items.map((label) => (
-          <li key={label}>
+        {items.map((item) => (
+          <li key={item.id}>
             <label className="flex cursor-pointer items-start gap-3 rounded-lg px-2 py-1.5 hover:bg-muted/50">
               <Checkbox
-                checked={Boolean(done[label])}
-                onCheckedChange={() => toggle(label)}
+                checked={Boolean(done[item.id])}
+                onCheckedChange={() => toggle(item.id)}
                 className="mt-0.5"
               />
-              <span className={done[label] ? "text-muted-foreground line-through" : ""}>
-                {label}
+              <span className={done[item.id] ? "text-muted-foreground line-through" : ""}>
+                {item.label}
               </span>
             </label>
           </li>
@@ -150,6 +152,27 @@ export function EstimateResult({
 
   const { estimate } = meta;
   const confidence = estimate.confidence;
+
+  // Store latest non-PII estimate summary so Quote Coach and Run Sheet can reuse it.
+  React.useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "shiftsaathi:last-estimate",
+        JSON.stringify({
+          low: estimate.low,
+          high: estimate.high,
+          total: estimate.total,
+          fromCity: meta.fromCity,
+          toCity: meta.toCity,
+          moveDate: meta.moveDate,
+          distanceKm: meta.distanceKm,
+          moveType: meta.moveType,
+        })
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [estimate.low, estimate.high, estimate.total, meta.fromCity, meta.toCity, meta.moveDate, meta.distanceKm, meta.moveType]);
 
   // The engine returns English strings; show Urdu labels in Urdu mode.
   function bdLabel(key: string, fallback: string) {
@@ -268,8 +291,14 @@ export function EstimateResult({
             </p>
           </div>
 
-          {estimate.summary && !isUr && (
-            <p className="pt-3 text-sm text-muted-foreground">{estimate.summary}</p>
+          {isUr ? (
+            <p className="pt-3 text-sm text-muted-foreground">
+              {`${meta.fromCity} سے ${meta.toCity} (${meta.moveType}) کی متوقع لاگت ${formatPKR(estimate.low)} سے ${formatPKR(estimate.high)} کے درمیان ہے۔`}
+            </p>
+          ) : (
+            estimate.summary && (
+              <p className="pt-3 text-sm text-muted-foreground">{estimate.summary}</p>
+            )
           )}
         </CardHeader>
 
@@ -402,7 +431,14 @@ export function EstimateResult({
                 <div>
                   <p className="text-sm font-semibold">{t("calc.assumptions")}</p>
                   <ul className="mt-1 space-y-1 text-sm text-muted-foreground">
-                    <li>• {t("calc.distanceKnown")}</li>
+                    <li>
+                      •{" "}
+                      {confidence?.missing.includes("An exact distance")
+                        ? isUr
+                          ? "فاصلہ شہروں کے درمیان تقریبی اندازے پر مبنی ہے۔"
+                          : "Distance was estimated from city pair — enter exact km to tighten the range."
+                        : t("calc.distanceKnown")}
+                    </li>
                     <li>• {t("result.disclaimer")}</li>
                   </ul>
                 </div>
@@ -421,9 +457,15 @@ export function EstimateResult({
                   ? t("result.update")
                   : t("result.save")}
             </Button>
-            <Button variant="outline" onClick={() => openWhatsAppShare(meta)}>
-              <Share2 className="h-4 w-4" />
-              {t("result.whatsapp")}
+            <Button asChild variant="outline">
+              <a
+                href={buildWhatsAppShareUrl(meta)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Share2 className="h-4 w-4" />
+                {t("result.whatsapp")}
+              </a>
             </Button>
             <Button variant="outline" onClick={() => downloadEstimatePdf(meta)}>
               <Download className="h-4 w-4" />
@@ -438,6 +480,31 @@ export function EstimateResult({
       </Card>
 
       <Checklist />
+
+      <section className="rounded-2xl border bg-card p-5 shadow-soft">
+        <h3 className="text-lg font-bold tracking-tight">{t("nextSteps.title")}</h3>
+        <p className="mt-0.5 text-sm text-muted-foreground">{t("nextSteps.subtitle")}</p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {[
+            { href: "/quote-coach", title: t("nav.quoteCoach"), body: t("moreTools.quoteCoach.body") },
+            { href: "/inventory", title: t("nav.inventory"), body: t("moreTools.inventory.body") },
+            { href: "/run-sheet", title: t("nav.runSheet"), body: t("moreTools.runSheet.body") },
+            { href: "/true-cost", title: t("nav.trueCost"), body: t("moreTools.trueCost.body") },
+          ].map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="group rounded-xl border bg-muted/30 p-3.5 transition-colors hover:border-primary/40 hover:bg-muted/60"
+            >
+              <p className="flex items-center justify-between text-sm font-semibold">
+                {item.title}
+                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+              </p>
+              <p className="mt-1 text-xs text-muted-foreground">{item.body}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
 
       <p className="text-center text-xs text-muted-foreground">{t("result.disclaimer")}</p>
     </div>

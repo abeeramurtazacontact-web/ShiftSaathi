@@ -1,7 +1,8 @@
 "use client";
 
 import * as React from "react";
-import { CheckCircle2, HelpCircle, Loader2, TriangleAlert } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, CheckCircle2, HelpCircle, TriangleAlert } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -39,9 +40,8 @@ const VERDICT_STYLE: Record<
 };
 
 export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
   const [raw, setRaw] = React.useState("");
-  const [checking, setChecking] = React.useState(false);
   const [verdict, setVerdict] = React.useState<QuoteVerdict | null>(null);
 
   function check() {
@@ -50,12 +50,7 @@ export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
       setVerdict(null);
       return;
     }
-    setChecking(true);
-    // Brief, honest "working" beat so the range bar animates in.
-    window.setTimeout(() => {
-      setVerdict(computeQuoteVerdict(value, estimate));
-      setChecking(false);
-    }, 200);
+    setVerdict(computeQuoteVerdict(value, estimate));
   }
 
   function clear() {
@@ -96,8 +91,7 @@ export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
           />
         </div>
         <div className="flex gap-2">
-          <Button onClick={check} disabled={checking || !raw} className="flex-1 sm:flex-none">
-            {checking ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          <Button onClick={check} disabled={!raw} className="flex-1 sm:flex-none">
             {t("quote.check")}
           </Button>
           {verdict && (
@@ -154,6 +148,15 @@ export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
               <li>3. {t("quote.q3")}</li>
             </ol>
           </div>
+
+          <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
+            <Link href={`/quote-coach#quote=${Math.round(verdict.quote)}`}>
+              {lang === "ur"
+                ? "مکمل وہاٹس ایپ میسج اور خفیہ چارجز اسکین کریں"
+                : "Audit full WhatsApp message & hidden costs"}
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </Button>
         </div>
       )}
     </section>

@@ -39,9 +39,12 @@ export function buildShareText(meta: ReportMeta) {
   ].join("\n");
 }
 
+export function buildWhatsAppShareUrl(meta: ReportMeta) {
+  return `https://wa.me/?text=${encodeURIComponent(buildShareText(meta))}`;
+}
+
 export function openWhatsAppShare(meta: ReportMeta) {
-  const text = encodeURIComponent(buildShareText(meta));
-  const url = `https://wa.me/?text=${text}`;
+  const url = buildWhatsAppShareUrl(meta);
   if (typeof window !== "undefined") window.open(url, "_blank", "noopener,noreferrer");
 }
 
@@ -175,6 +178,14 @@ export function downloadEstimatePdf(meta: ReportMeta) {
       writeLines(line.replace(/\*\*/g, ""), 11, "normal", [70, 70, 70]);
     }
   });
+
+  y += 14;
+  writeLines(
+    "Note: Figures are illustrative Pakistani market estimates — not a binding quotation. Confirm final terms in writing.",
+    9,
+    "normal",
+    [120, 120, 120]
+  );
 
   doc.save(`ShiftSaathi-${meta.fromCity}-to-${meta.toCity}.pdf`);
 }

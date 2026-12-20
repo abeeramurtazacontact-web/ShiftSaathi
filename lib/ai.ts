@@ -1,6 +1,6 @@
 import type { CostEstimate, CostFactor, EstimateResult, MoveInput } from "@/types";
 import { estimateCost, buildFallbackPlan } from "@/lib/estimate";
-import { getOpenAI, isAIConfigured, OPENAI_MODEL } from "@/lib/openai";
+import { getGemini, isAIConfigured, GEMINI_MODEL } from "@/lib/gemini";
 
 interface AIPayload {
   breakdown?: Record<string, number>;
@@ -16,7 +16,7 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
 
-function buildSystemPrompt() {
+function buildSystemInstruction() {
   return [
     "You are ShiftSaathi, a moving-cost estimator and relocation planner for the Pakistan market.",
     "You know typical Pakistani packers & movers prices: 14-26 ft trucks, Mazda, loading labour, packing material (cartons/bubble wrap), and common intercity routes (Karachi-Lahore, Lahore-Islamabad). Treat these as illustrative market ranges, not published rates.",
@@ -52,7 +52,7 @@ BASELINE ESTIMATE (PKR) — total ${Math.round(baseline.total)} (range ${Math.ro
   )} - ${Math.round(baseline.high)})
 ${baselineLines}
 
-Return ONLY valid JSON matching this TypeScript type:
+Return ONLY valid JSON matching this structure:
 {
   "breakdown": { "transport": number, "packing": number, "labour": number, "loading": number, "insurance": number },
   "factors": [{ "label": string, "impact": "increase" | "decrease" | "neutral", "note": string }],
@@ -67,8 +67,40 @@ Rules:
 - "planMarkdown": a rich GitHub-flavoured markdown plan with these exact H2 sections: "## 30 Days Before", "## 21 Days Before", "## 14 Days Before", "## 7 Days Before", "## Moving Day", "## After the Move", "## Packing Tips for Pakistani Households". Use concise bullet points tailored to this move.`;
 }
 
+const RESPONSE_SCHEMA = {
+  type: "object" as const,
+  properties: {
+    breakdown: {
+      type: "object" as const,
+      properties: {
+        transport: { type: "number" as const },
+        packing: { type: "number" as const },
+        labour: { type: "number" as const },
+        loading: { type: "number" as const },
+        insurance: { type: "number" as const },
+      },
+      required: ["transport", "packing", "labour", "loading", "insurance"],
+    },
+    factors: {
+      type: "array" as const,
+      items: {
+        type: "object" as const,
+        properties: {
+          label: { type: "string" as const },
+          impact: { type: "string" as const },
+          note: { type: "string" as const },
+        },
+        required: ["label", "impact", "note"],
+      },
+    },
+    summary: { type: "string" as const },
+    planMarkdown: { type: "string" as const },
+  },
+  required: ["breakdown", "factors", "summary", "planMarkdown"],
+};
+
 /**
- * Ask OpenAI to refine the baseline estimate and write a personalised plan.
+ * Ask Gemini to refine the baseline estimate and write a personalised plan.
  * Returns null when AI is unavailable or fails, so callers can fall back.
  */
 export async function refineWithAI(
@@ -76,26 +108,28 @@ export async function refineWithAI(
   baseline: CostEstimate
 ): Promise<EstimateResult | null> {
   if (!isAIConfigured()) return null;
-  const client = getOpenAI();
+  const client = getGemini();
   if (!client) return null;
 
   try {
-    const completion = await client.chat.completions.create({
-      model: OPENAI_MODEL,
-      temperature: 0.4,
-      response_format: { type: "json_object" },
-      messages: [
-        { role: "system", content: buildSystemPrompt() },
-        { role: "user", content: buildUserPrompt(input, baseline) },
-      ],
+    const interaction = await client.interactions.create({
+      model: GEMINI_MODEL,
+      input: buildUserPrompt(input, baseline),
+      system_instruction: buildSystemInstruction(),
+      store: false,
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: RESPONSE_SCHEMA,
+      },
     });
 
-    const raw = completion.choices[0]?.message?.content;
+    const raw = interaction.output_text?.trim();
     if (!raw) return null;
     const parsed = JSON.parse(raw) as AIPayload;
     return mergeAI(input, baseline, parsed);
   } catch (error) {
-    console.error("[ShiftSaathi] AI estimation failed, using fallback:", error);
+    console.error("[ShiftSaathi] Gemini estimation failed, using fallback:", error);
     return null;
   }
 }
@@ -154,7 +188,7 @@ function mergeAI(
   return { estimate, planMarkdown, aiOffline: false };
 }
 
-/** Compute an estimate: AI-refined when configured, otherwise the built-in model. */
+/** Compute an estimate: Gemini-refined when configured, otherwise the built-in model. */
 export async function computeEstimate(
   input: MoveInput,
   opts?: { distanceAssumed?: boolean }

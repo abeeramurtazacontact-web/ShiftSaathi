@@ -4,6 +4,9 @@ import Link from "next/link";
 import {
   AlertTriangle,
   ArrowRight,
+  Boxes,
+  CalendarClock,
+  Calculator,
   Camera,
   CheckCircle2,
   FileSearch,
@@ -13,18 +16,37 @@ import {
   ListChecks,
   MapPin,
   MessagesSquare,
+  Search,
   ShieldCheck,
   Store,
   Truck,
+  Users,
   Wand2,
 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/components/language-provider";
-import { CITY_NAMES } from "@/lib/cities";
+import { MoveJourneyStrip } from "@/components/move-journey-strip";
+import { QuoteForensicPanel } from "@/components/quote-forensic-panel";
+import { CITY_NAMES, estimateDistanceKm } from "@/lib/cities";
+import { estimateCost } from "@/lib/estimate";
+import { formatPKR } from "@/lib/utils";
+
+const HERO_SAMPLE_ESTIMATE = estimateCost({
+  fromCity: "Lahore",
+  toCity: "Islamabad",
+  moveType: "2 Bedroom",
+  moveDate: "",
+  distanceKm: estimateDistanceKm("Lahore", "Islamabad"),
+  items: [],
+  floors: 2,
+  hasElevator: false,
+  needPacking: true,
+  needInsurance: false,
+});
 
 export default function LandingPage() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
 
   const features = [
     { icon: Home, title: t("features.f1.title"), body: t("features.f1.body") },
@@ -95,40 +117,44 @@ export default function LandingPage() {
             </ul>
           </div>
 
-          {/* Sample estimate card (clearly labelled illustrative) */}
-          <div className="lg:pt-6">
-            <div className="rounded-2xl border bg-card p-5 shadow-soft-lg">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-semibold">
+          {/* Interactive signature demo: WhatsApp Quote Forensic Scanner */}
+          <div className="lg:pt-2">
+            <QuoteForensicPanel compact />
+          </div>
+        </div>
+      </section>
+
+      {/* Live Move Journey Bar + real computed sample anchor */}
+      <section className="border-b bg-background/60">
+        <div className="container space-y-5 py-8">
+          <MoveJourneyStrip />
+          <div className="flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-soft md:flex-row md:items-center md:justify-between">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-xs font-semibold uppercase tracking-wide text-accent-foreground">
                   {t("box.sample")} · Lahore → Islamabad
                 </span>
-                <span className="rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-                  Illustrative
+                <span className="rounded border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+                  {lang === "ur" ? "مثال · قابلِ ترمیم" : "Illustrative · live math"}
                 </span>
               </div>
-              <p className="mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                {t("result.rangeTitle")}
+              <p className="price text-2xl font-extrabold sm:text-3xl">
+                {formatPKR(HERO_SAMPLE_ESTIMATE.low)} – {formatPKR(HERO_SAMPLE_ESTIMATE.high)}
               </p>
-              <p className="price mt-1 text-3xl font-extrabold leading-none sm:text-4xl">
-                Rs 66,000 – Rs 99,000
+              <p className="text-xs text-muted-foreground">
+                {t("box.sampleNote")} ·{" "}
+                {HERO_SAMPLE_ESTIMATE.breakdown
+                  .filter((row) => row.amount > 0)
+                  .map((row) => `${row.label}: ${formatPKR(row.amount)}`)
+                  .join(" · ")}
               </p>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {t("box.sampleNote")}
-              </p>
-              <div className="mt-4 space-y-1.5 border-t pt-4 text-sm">
-                {[
-                  { l: "Transport / Vehicle", v: "Rs 42,000" },
-                  { l: "Packing material", v: "Rs 13,500" },
-                  { l: "Labour (packing crew)", v: "Rs 8,500" },
-                  { l: "Loading & unloading", v: "Rs 6,500" },
-                ].map((row) => (
-                  <div key={row.l} className="flex items-center justify-between">
-                    <span className="text-muted-foreground">{row.l}</span>
-                    <span className="price font-medium">{row.v}</span>
-                  </div>
-                ))}
-              </div>
             </div>
+            <Button asChild variant="outline" className="shrink-0">
+              <Link href="/estimate?example=1">
+                {lang === "ur" ? "یہ اندازہ چلائیں" : "Run this estimate"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
           </div>
         </div>
       </section>
@@ -234,9 +260,15 @@ export default function LandingPage() {
             <span className="rounded-full bg-accent/20 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
               {t("movers.badge")}
             </span>
-            <p className="text-sm text-muted-foreground">{t("movers.cta")}</p>
+            <p className="text-sm text-muted-foreground">
+              {lang === "ur"
+                ? "دیکھیں شفاف تحریری کوٹ کیسا لگتا ہے۔"
+                : "See what a transparent written quote looks like."}
+            </p>
             <Button asChild variant="outline" className="w-full">
-              <Link href="/estimate">{t("cta.button")}</Link>
+              <Link href="/quote-coach">
+                {lang === "ur" ? "کوٹ اسکینر دیکھیں" : "Open Quote Coach"}
+              </Link>
             </Button>
           </div>
         </div>
@@ -255,6 +287,43 @@ export default function LandingPage() {
                   {r.body}
                 </p>
               </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* More tools for your move */}
+      <section className="border-b bg-secondary/30">
+        <div className="container py-14 md:py-20">
+          <h2 className="display-heading text-4xl sm:text-5xl">{t("moreTools.title")}</h2>
+          <p className="mt-3 max-w-2xl text-base text-muted-foreground">
+            {t("moreTools.subtitle")}
+          </p>
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {[
+              { href: "/true-cost", icon: Calculator, title: t("nav.trueCost"), body: t("moreTools.trueCost.body") },
+              { href: "/quote-coach", icon: FileSearch, title: t("nav.quoteCoach"), body: t("moreTools.quoteCoach.body") },
+              { href: "/inventory", icon: Boxes, title: t("nav.inventory"), body: t("moreTools.inventory.body") },
+              { href: "/roommates", icon: Users, title: t("nav.roommates"), body: t("moreTools.roommates.body") },
+              { href: "/home-hunt", icon: Search, title: t("nav.homeHunt"), body: t("moreTools.homeHunt.body") },
+              { href: "/run-sheet", icon: CalendarClock, title: t("nav.runSheet"), body: t("moreTools.runSheet.body") },
+            ].map((tool) => (
+              <Link
+                key={tool.href}
+                href={tool.href}
+                className="group rounded-2xl border bg-card p-6 shadow-soft transition-colors hover:border-primary/50"
+              >
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/20 text-accent-foreground">
+                  <tool.icon className="h-5 w-5" />
+                </span>
+                <h3 className="mt-4 flex items-center justify-between text-lg font-bold tracking-tight">
+                  {tool.title}
+                  <ArrowRight className="h-4 w-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+                </h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
+                  {tool.body}
+                </p>
+              </Link>
             ))}
           </div>
         </div>

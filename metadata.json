@@ -1,0 +1,7 @@
+{
+  "name": "ShiftSaathi",
+  "description": "Moving cost estimator, home comparison, quote coach, inventory, roommate lab, home hunt brief, and move day run sheet for Pakistan.",
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

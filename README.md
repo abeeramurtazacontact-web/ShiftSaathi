@@ -60,9 +60,9 @@ move most often and negotiate least.
    The low and high come from a fixed spread around that total. Because the model
    is pure arithmetic, it always runs — with or without a network, with or without
    an API key.
-2. **Optional AI narration** — if `OPENAI_API_KEY` is set, the model's numbers are
-   sent to OpenAI, which writes a short summary. **The numbers themselves are
-   clamped to ±40% of each baseline line, so the AI can never invent a price.**
+2. **Optional AI narration** — if `GEMINI_API_KEY` is set, the model's numbers are
+   sent to Google Gemini (`@google/genai`), which writes a short summary. **The numbers
+   themselves are clamped to ±40% of each baseline line, so the AI can never invent a price.**
 3. **Rate card and formula** — the results page has a "How we calculate this" tab
    with the formula and the **illustrative** rate card used by the model.
 
@@ -70,7 +70,7 @@ move most often and negotiate least.
 
 The AI is never on the critical path.
 
-- If `OPENAI_API_KEY` is **not set**, the app serves the deterministic estimate and
+- If `GEMINI_API_KEY` is **not set**, the app serves the deterministic estimate and
   a template plan, no error, no blank screen.
 - If the AI call **fails, times out or returns garbage**, the same fallback runs.
 - When AI is offline the results page shows a small, visible note saying the
@@ -79,6 +79,23 @@ The AI is never on the critical path.
 > The rate card shown in the app is **illustrative** — a transparent, editable set
 > of assumptions that mirrors typical market structure. It is **not** live market
 > data and is never presented as such.
+
+## Whole-move tools (no login required)
+
+- **True Cost of a Home (`/true-cost`)** — compare up to 3 homes using rent, refundable deposit, advance months, maintenance, gas/electricity, backup power, commute distance & mode, and one-time move cost. Shows real monthly cost, upfront cash, 12-month total, plain-words winner, and what would flip the ranking.
+- **Mover Quote Coach & Forensic Scanner (`/quote-coach`)** — paste any messy English, Urdu, or Roman Urdu WhatsApp mover quote to highlight trap phrases, calculate the illustrative **Shadow Bill**, copy 3-language counter-offers, compare up to 3 quotes side by side, and generate a one-tap WhatsApp quote request.
+- **Move Journey Strip** — live cross-tool progress bar saved locally on your device connecting Home Hunt, True Cost, Estimate, Quote Scan, Inventory, and Run Sheet.
+- **Room-by-Room Inventory (`/inventory`)** — track common Pakistani household items by room with fragile and dismantling toggles, suggested box count, fragile list, a clean 1-page printable handover sheet with condition column and signature lines, and one-click prefill to `/estimate` via the URL hash.
+- **Roommate Lab (`/roommates`)** — pass-the-phone 10-question living-style quiz for 2 to 4 roommates (color/nickname only, zero stored data), compatibility matrix, top 3 friction points with compromises, auto-built printable/WhatsApp House Agreement, and a safety checklist.
+- **Home Hunt Brief (`/home-hunt`)** — generate ready Google search links in English and Roman Urdu, copy-ready broker WhatsApp messages, a 7-point visit checklist, and a locally saved shortlist.
+- **Move Day Run Sheet (`/run-sheet`)** — hour-by-hour moving day timeline with countdown, checkboxes, WhatsApp sharing, and 1-page printing.
+
+### Privacy model
+
+All five tools above work **without any account or database**:
+- `true-cost`, `quote-coach`, `inventory`, `home-hunt`, and `run-sheet` save only in your browser's `localStorage` (wrapped in `try/catch`) or in the URL hash when sharing.
+- `roommates` stores **nothing** at all — neither in `localStorage` nor in the URL.
+- No listings are scraped, no user text is rendered as HTML, and nothing is legal or financial advice.
 
 ## Tech stack
 
@@ -89,7 +106,7 @@ The AI is never on the critical path.
 | Backend    | Next.js Server Actions + Route Handlers (`/api/plan`) |
 | Database   | Supabase (PostgreSQL) with Row Level Security         |
 | Auth       | Supabase Auth (Email + Google OAuth)                  |
-| AI         | OpenAI (`gpt-4o-mini`) with a built-in fallback       |
+| AI         | Google Gemini (`@google/genai`, `gemini-helium`) with fallback |
 | Tests      | Vitest                                                |
 | Deploy     | Vercel                                                |
 
@@ -99,7 +116,7 @@ The AI is never on the critical path.
 
 - Node.js 18.17+ (Node 20+ recommended)
 - A [Supabase](https://supabase.com) project
-- _(Optional)_ An [OpenAI](https://platform.openai.com) API key
+- _(Optional)_ A [Google Gemini](https://ai.google.dev) API key
 
 ### 2. Install
 
@@ -117,11 +134,11 @@ cp .env.example .env.local
 | ------------------------------- | -------- | ------------------------------------------------------------ |
 | `NEXT_PUBLIC_SUPABASE_URL`      | Yes      | Your Supabase project URL                                    |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes      | Your Supabase anon/publishable key                           |
-| `OPENAI_API_KEY`                | No       | Enables AI narration. **Server-side only.** Without it, the built-in model runs |
-| `OPENAI_MODEL`                  | No       | Defaults to `gpt-4o-mini`                                    |
+| `GEMINI_API_KEY`                | No       | Enables Gemini narration. **Server-side only.** Without it, the built-in model runs |
+| `GEMINI_MODEL`                  | No       | Defaults to `gemini-helium`                                  |
 | `NEXT_PUBLIC_SITE_URL`          | No       | Public URL, used for auth redirects                          |
 
-> Only `NEXT_PUBLIC_*` values reach the browser. The OpenAI key is read from
+> Only `NEXT_PUBLIC_*` values reach the browser. The Gemini API key is read from
 > `process.env` inside server code only and is never exposed to the client.
 
 ### 4. Set up the database
@@ -173,7 +190,8 @@ npm run test:watch  # Vitest in watch mode
   estimate.ts           # Deterministic cost model + formula + rate card
   parse.ts              # Rule-based free-text parser (EN / Urdu / Roman Urdu)
   quote.ts              # Quote verdict + range-bar maths
-  ai.ts                 # OpenAI narration with clamp + fallback
+  ai.ts                 # Gemini narration with clamp + fallback
+  quote-forensic.ts     # EN/UR/Roman Urdu WhatsApp trap scanner & Shadow Bill
   i18n.ts               # EN / UR dictionaries + translate()
   cities.ts, items.ts   # City list + distance, furniture catalogue
   report.ts             # Share text + PDF export
@@ -212,25 +230,14 @@ RLS ensures users can only read and write their own rows.
 
 ## 2-minute demo script
 
-For a judge opening the live link:
-
-1. **Landing** — read the problem line and the hero range; tap **Try an example**.
-   A realistic move (Lahore → Islamabad, 2 bedrooms, with furniture) is filled in
-   and the full result appears in one click.
-2. **The result** — point at the huge **low-to-high PKR range**, the most-likely
-   figure, the **confidence label** and the "what's missing" hint.
-3. **Is this quote fair?** — type a number a mover might quote (e.g. `120000`) and
-   tap **Check**. Show the verdict, the **range bar** and the **three negotiation
-   questions**.
-4. **How we calculate this** — open the tab, show the formula and the
-   **illustrative** rate card.
-5. **Describe it yourself** — go back, type `3 bedroom Lahore to Karachi next month
-   2nd floor no lift` in the free-text box, generate, and watch the price move.
-6. **Urdu** — toggle the language to Urdu; the layout flips right-to-left with a
-   Nastaliq font.
-7. **Share** — tap **WhatsApp** or **Download PDF** to show the shareable output.
-8. **Dashboard** — sign in and save the estimate; it appears in the dashboard and
-   in a shareable URL.
+1. **Landing** — open `/` and scroll to **More tools for your move**, or click **Try an example** for an instant Lahore → Islamabad estimate.
+2. **True Cost of a Home (`/true-cost`)** — raise Home A's commute from 4 km to 25 km and watch the winner flip in real time.
+3. **Mover Quote Coach (`/quote-coach`)** — inspect Mover A (verbal, 50% advance) to see the hidden-cost flags, then switch the call script between English, Urdu, and Roman Urdu.
+4. **Room-by-Room Inventory (`/inventory`)** — adjust item counts, toggle Fragile/Dismantle, click **Send counts to Estimate** (prefills via URL hash), and click **Print 1-page handover sheet**.
+5. **Roommate Lab (`/roommates`)** — run 2 people through the 10-question quiz with opposite sleep schedules, view the compatibility matrix, friction compromise, House Agreement, and safety panel.
+6. **Home Hunt Brief (`/home-hunt`)** — enter city/area/budget, open a Google search link in English or Roman Urdu, copy the broker WhatsApp message, and add a flat to your local shortlist.
+7. **Move Day Run Sheet (`/run-sheet`)** — check the auto-loaded move route, tick a step, share on WhatsApp, or print on 1 page.
+8. **Urdu RTL** — click the language toggle in the header on any page to verify full right-to-left Urdu layout.
 
 ---
 
