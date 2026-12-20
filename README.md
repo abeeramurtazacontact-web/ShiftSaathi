@@ -133,7 +133,7 @@ cp .env.example .env.local
 | Variable                        | Required | Description                                                  |
 | ------------------------------- | -------- | ------------------------------------------------------------ |
 | `NEXT_PUBLIC_SUPABASE_URL`      | Yes      | Your Supabase project URL                                    |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes      | Your Supabase anon/publishable key                           |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | Yes | Your Supabase anon/publishable key |
 | `GEMINI_API_KEY`                | No       | Enables Gemini narration. **Server-side only.** Without it, the built-in model runs |
 | `GEMINI_MODEL`                  | No       | Defaults to `gemini-helium`                                  |
 | `NEXT_PUBLIC_SITE_URL`          | No       | Public URL, used for auth redirects                          |
