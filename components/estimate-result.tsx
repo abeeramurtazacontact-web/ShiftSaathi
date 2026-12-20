@@ -52,7 +52,7 @@ const impactIcon = {
 
 const CONFIDENCE_STYLE: Record<ConfidenceLevel, string> = {
   high: "bg-success/15 text-success border-success/40",
-  medium: "bg-accent/20 text-accent-foreground border-accent/50",
+  medium: "bg-warning/15 text-foreground border-warning/45",
   low: "bg-destructive/10 text-destructive border-destructive/40",
 };
 
@@ -304,7 +304,7 @@ export function EstimateResult({
 
         <CardContent className="space-y-3">
           {aiOffline && (
-            <div className="animate-rise flex items-start gap-2 rounded-xl border border-accent/50 bg-accent/15 p-3 text-sm">
+            <div className="animate-rise flex items-start gap-2 rounded-xl border border-warning/45 bg-warning/15 p-3 text-sm text-foreground">
               <WifiOff className="mt-0.5 h-4 w-4 shrink-0" />
               <p>{t("result.aiOffline")}</p>
             </div>

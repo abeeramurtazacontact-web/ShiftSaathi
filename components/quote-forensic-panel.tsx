@@ -47,7 +47,7 @@ function HighlightedMessage({ text, spans }: { text: string; spans: TrapSpan[] }
         className={`rounded px-1 py-0.5 font-semibold ${
           span.severity === "high"
             ? "bg-destructive/15 text-destructive underline decoration-destructive/60"
-            : "bg-accent/30 text-accent-foreground underline decoration-accent/80"
+            : "bg-warning/25 text-foreground underline decoration-warning"
         }`}
       >
         {text.slice(span.start, span.end)}
@@ -100,7 +100,7 @@ export function QuoteForensicPanel({
     report.riskLevel === "high"
       ? "bg-destructive text-destructive-foreground"
       : report.riskLevel === "medium"
-        ? "bg-accent text-accent-foreground"
+        ? "bg-warning text-warning-foreground"
         : "bg-success text-success-foreground";
 
   const riskBadgeLabel =
@@ -117,11 +117,11 @@ export function QuoteForensicPanel({
           : "LOW RISK";
 
   return (
-    <Card className="overflow-hidden border-primary/20 shadow-soft-lg">
-      <div className="ta-strip h-1.5 w-full" />
+    <Card className="overflow-hidden border-border shadow-soft-lg">
+      <div className="brand-bar ta-strip-thin w-full" />
       <CardHeader className="pb-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-accent-foreground">
+          <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-success">
             <ScanSearch className="h-3.5 w-3.5" />
             {s.eyebrow}
           </span>
@@ -220,7 +220,7 @@ export function QuoteForensicPanel({
                   <li key={`${span.ruleId}-${i}`} className="flex items-start gap-2">
                     <AlertTriangle
                       className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
-                        span.severity === "high" ? "text-destructive" : "text-accent-foreground"
+                        span.severity === "high" ? "text-destructive" : "text-warning"
                       }`}
                     />
                     <span>
@@ -315,7 +315,7 @@ export function QuoteForensicPanel({
         {compact && (
           <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
             <p className="text-[11px] text-muted-foreground">{s.disclaimer}</p>
-            <Button asChild size="sm">
+            <Button asChild size="sm" variant="accent">
               <Link href="/quote-coach">
                 {lang === "ur" ? "مکمل اسکینر اور جوابی اسکرپٹ" : "Full scanner & counter-offer"}
                 <ArrowRight className="h-3.5 w-3.5" />

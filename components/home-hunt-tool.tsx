@@ -1,7 +1,9 @@
 "use client";
 
 import * as React from "react";
+import { useRouter } from "next/navigation";
 import {
+  ArrowRight,
   Check,
   Copy,
   ExternalLink,
@@ -18,6 +20,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -39,9 +42,11 @@ import {
   type MustHaveId,
   type ShortlistEntry,
 } from "@/lib/home-hunt";
+import { DEFAULT_HOMES, type HomeOption } from "@/lib/true-cost";
 import { formatPKR } from "@/lib/utils";
 
 const STORAGE_KEY = "shiftsaathi:home-hunt:v1";
+const TRUE_COST_KEY = "shiftsaathi:true-cost:v1";
 
 interface SavedState {
   brief: HomeHuntInput;
@@ -57,8 +62,34 @@ const DEFAULT_BRIEF: HomeHuntInput = {
   mustHaves: ["gas", "backup"],
 };
 
+const VERDICT_META: Record<
+  ShortlistEntry["verdict"],
+  { next: ShortlistEntry["verdict"]; en: string; ur: string; className: string }
+> = {
+  visit: {
+    next: "maybe",
+    en: "Visit",
+    ur: "وزٹ کریں",
+    className: "border-success/50 bg-success/10 text-success",
+  },
+  maybe: {
+    next: "skip",
+    en: "Maybe",
+    ur: "شاید",
+    className: "border-warning/50 bg-warning/15 text-foreground",
+  },
+  skip: {
+    next: "visit",
+    en: "Skip",
+    ur: "چھوڑیں",
+    className: "border-destructive/40 bg-destructive/10 text-destructive",
+  },
+};
+
 export function HomeHuntTool() {
+  const router = useRouter();
   const { lang } = useLanguage();
+  const isUr = lang === "ur";
   const s = HOME_HUNT_STRINGS[lang];
   const [brief, setBrief] = React.useState<HomeHuntInput>(DEFAULT_BRIEF);
   const [shortlist, setShortlist] = React.useState<ShortlistEntry[]>([]);
@@ -98,6 +129,10 @@ export function HomeHuntTool() {
 
   const phrases = React.useMemo(() => buildSearchPhrases(brief), [brief]);
   const messages = React.useMemo(() => buildBrokerMessages(brief), [brief]);
+  const checkedCount = React.useMemo(
+    () => VISIT_CHECKLIST.filter((item) => checked[item.id]).length,
+    [checked]
+  );
 
   function toggleMustHave(id: MustHaveId) {
     setBrief((prev) => ({
@@ -138,9 +173,45 @@ export function HomeHuntTool() {
     setNewNotes("");
   }
 
+  function cycleVerdict(id: string) {
+    setShortlist((prev) =>
+      prev.map((entry) =>
+        entry.id === id
+          ? { ...entry, verdict: VERDICT_META[entry.verdict].next }
+          : entry
+      )
+    );
+  }
+
+  function sendToTrueCost(entry: ShortlistEntry) {
+    try {
+      const existingRaw = window.localStorage.getItem(TRUE_COST_KEY);
+      const current: HomeOption[] = existingRaw
+        ? ((JSON.parse(existingRaw) as HomeOption[]) || DEFAULT_HOMES)
+        : [...DEFAULT_HOMES];
+      const newHome: HomeOption = {
+        ...DEFAULT_HOMES[0],
+        id: `from-hunt-${entry.id}`,
+        label: entry.title.slice(0, 32),
+        rent: entry.rent,
+        securityDeposit: entry.rent * 2,
+      };
+      const updated = [newHome, ...current.filter((h) => h.id !== newHome.id)].slice(0, 3);
+      window.localStorage.setItem(TRUE_COST_KEY, JSON.stringify(updated));
+      toast.success(
+        isUr
+          ? `"${entry.title}" اصل لاگت کے موازنے میں شامل ہو گیا`
+          : `Added "${entry.title}" to True Cost comparison`
+      );
+      router.push("/true-cost");
+    } catch {
+      router.push("/true-cost");
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <p className="rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs">
+      <p className="rounded-xl border border-border bg-secondary/70 px-4 py-3 text-xs text-foreground">
         {s.illustrative}
       </p>
 
@@ -273,7 +344,7 @@ export function HomeHuntTool() {
           <CardTitle className="display-heading text-2xl">{s.brokerTitle}</CardTitle>
         </CardHeader>
         <CardContent className="pt-0">
-          <Tabs defaultValue={lang === "ur" ? "ur" : "en"}>
+          <Tabs defaultValue={isUr ? "ur" : "en"}>
             <TabsList className="grid w-full grid-cols-3 sm:w-80">
               <TabsTrigger value="en">English</TabsTrigger>
               <TabsTrigger value="roman">Roman Urdu</TabsTrigger>
@@ -314,11 +385,20 @@ export function HomeHuntTool() {
         </CardContent>
       </Card>
 
-      {/* Visit Checklist */}
+      {/* Visit Checklist with Live Score Bar */}
       <Card className="shadow-soft">
-        <CardHeader className="pb-3">
-          <CardTitle className="display-heading text-2xl">{s.checklistTitle}</CardTitle>
+        <CardHeader className="space-y-3 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="display-heading text-2xl">{s.checklistTitle}</CardTitle>
+            <Badge variant="outline" className="price">
+              {checkedCount}/{VISIT_CHECKLIST.length} {isUr ? "مکمل" : "checked"}
+            </Badge>
+          </div>
           <p className="text-sm text-muted-foreground">{s.checklistSub}</p>
+          <Progress
+            value={(checkedCount / VISIT_CHECKLIST.length) * 100}
+            className="h-2"
+          />
         </CardHeader>
         <CardContent className="space-y-2 pt-0">
           {VISIT_CHECKLIST.map((item) => (
@@ -341,7 +421,7 @@ export function HomeHuntTool() {
         </CardContent>
       </Card>
 
-      {/* Manual Shortlist */}
+      {/* Manual Shortlist with Interactive Verdict + True Cost Handoff */}
       <Card className="shadow-soft">
         <CardHeader className="pb-3">
           <CardTitle className="display-heading text-2xl">{s.shortlistTitle}</CardTitle>
@@ -387,45 +467,58 @@ export function HomeHuntTool() {
               {s.emptyShortlist}
             </p>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-sm">
-                <thead>
-                  <tr className="border-b text-start text-xs text-muted-foreground">
-                    <th className="py-2 pe-3 text-start">{s.placeName}</th>
-                    <th className="py-2 pe-3 text-start">{s.placeRent}</th>
-                    <th className="py-2 pe-3 text-start">{s.placeContact}</th>
-                    <th className="py-2 pe-3 text-start">{s.placeNotes}</th>
-                    <th className="py-2" />
-                  </tr>
-                </thead>
-                <tbody>
-                  {shortlist.map((entry) => (
-                    <tr key={entry.id} className="border-b">
-                      <td className="py-2 pe-3 font-medium">{entry.title}</td>
-                      <td className="price py-2 pe-3">{formatPKR(entry.rent)}</td>
-                      <td className="py-2 pe-3 text-muted-foreground">
-                        {entry.contactNote || "—"}
-                      </td>
-                      <td className="py-2 pe-3 text-muted-foreground">
-                        {entry.notes || "—"}
-                      </td>
-                      <td className="py-2 text-end">
-                        <Button
+            <div className="space-y-3">
+              {shortlist.map((entry) => {
+                const vm = VERDICT_META[entry.verdict];
+                return (
+                  <div
+                    key={entry.id}
+                    className="flex flex-col gap-3 rounded-xl border bg-card p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="font-semibold">{entry.title}</p>
+                        <button
                           type="button"
-                          size="icon"
-                          variant="ghost"
-                          onClick={() =>
-                            setShortlist((prev) => prev.filter((item) => item.id !== entry.id))
-                          }
-                          aria-label="Remove"
+                          onClick={() => cycleVerdict(entry.id)}
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold transition-colors ${vm.className}`}
+                          title={isUr ? "حیثیت تبدیل کریں" : "Tap to change status"}
                         >
-                          <Trash2 className="h-4 w-4 text-muted-foreground" />
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                          {isUr ? vm.ur : vm.en}
+                        </button>
+                      </div>
+                      <p className="price text-sm font-bold">{formatPKR(entry.rent)}/{isUr ? "ماہ" : "mo"}</p>
+                      {(entry.contactNote || entry.notes) && (
+                        <p className="text-xs text-muted-foreground">
+                          {[entry.contactNote, entry.notes].filter(Boolean).join(" · ")}
+                        </p>
+                      )}
+                    </div>
+                    <div className="flex shrink-0 flex-wrap items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => sendToTrueCost(entry)}
+                      >
+                        {isUr ? "اصل لاگت موازنہ" : "Compare in True Cost"}
+                        <ArrowRight className="h-3.5 w-3.5 rtl:rotate-180" />
+                      </Button>
+                      <Button
+                        type="button"
+                        size="icon"
+                        variant="ghost"
+                        onClick={() =>
+                          setShortlist((prev) => prev.filter((item) => item.id !== entry.id))
+                        }
+                        aria-label={isUr ? "ہٹائیں" : "Remove"}
+                      >
+                        <Trash2 className="h-4 w-4 text-muted-foreground" />
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           )}
         </CardContent>

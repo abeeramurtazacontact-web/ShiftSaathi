@@ -4,6 +4,8 @@ import * as React from "react";
 import {
   AlertTriangle,
   ArrowRight,
+  ChevronLeft,
+  ChevronRight,
   MessageCircle,
   Printer,
   RotateCcw,
@@ -19,6 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
 import { useLanguage } from "@/components/language-provider";
+import type { Lang } from "@/lib/i18n";
 import {
   QUIZ_QUESTIONS,
   ROOMMATE_COLORS,
@@ -32,10 +35,10 @@ import {
 
 type Stage = "setup" | "handoff" | "quiz" | "results";
 
-function makeInitialProfiles(count: number): RoommateProfile[] {
+function makeInitialProfiles(count: number, lang: Lang): RoommateProfile[] {
   return Array.from({ length: count }, (_, i) => ({
     id: `p-${i + 1}`,
-    nickname: ROOMMATE_COLORS[i].label.en,
+    nickname: ROOMMATE_COLORS[i].label[lang],
     colorId: ROOMMATE_COLORS[i].id,
     answers: {},
   }));
@@ -47,19 +50,33 @@ function getSwatch(colorId: string): string {
 
 export function RoommatesTool() {
   const { lang } = useLanguage();
+  const isUr = lang === "ur";
   const s = ROOMMATE_STRINGS[lang];
   const [stage, setStage] = React.useState<Stage>("setup");
   const [count, setCount] = React.useState<number>(2);
   const [profiles, setProfiles] = React.useState<RoommateProfile[]>(() =>
-    makeInitialProfiles(2)
+    makeInitialProfiles(2, lang)
   );
   const [activeIdx, setActiveIdx] = React.useState<number>(0);
   const [qIdx, setQIdx] = React.useState<number>(0);
 
+  // Keep untouched default nicknames in sync if user toggles EN <-> UR during setup.
+  React.useEffect(() => {
+    if (stage !== "setup") return;
+    setProfiles((prev) =>
+      prev.map((p, i) => {
+        const colors = ROOMMATE_COLORS[i];
+        if (!colors) return p;
+        const isDefault = p.nickname === colors.label.en || p.nickname === colors.label.ur;
+        return isDefault ? { ...p, nickname: colors.label[lang] } : p;
+      })
+    );
+  }, [lang, stage]);
+
   function changeCount(nextCount: number) {
     setCount(nextCount);
     setProfiles((prev) => {
-      const next = makeInitialProfiles(nextCount);
+      const next = makeInitialProfiles(nextCount, lang);
       return next.map((p, i) => (prev[i] ? { ...prev[i], answers: {} } : p));
     });
   }
@@ -107,7 +124,7 @@ export function RoommatesTool() {
     setStage("setup");
     setActiveIdx(0);
     setQIdx(0);
-    setProfiles(makeInitialProfiles(count));
+    setProfiles(makeInitialProfiles(count, lang));
   }
 
   const activeProfile = profiles[activeIdx];
@@ -167,7 +184,7 @@ export function RoommatesTool() {
 
             <Button type="button" size="lg" className="w-full" onClick={startQuiz}>
               {s.startBtn}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Button>
           </CardContent>
         </Card>
@@ -195,7 +212,7 @@ export function RoommatesTool() {
             </div>
             <Button type="button" size="lg" onClick={() => setStage("quiz")}>
               {s.imReady}
-              <ArrowRight className="h-4 w-4" />
+              <ArrowRight className="h-4 w-4 rtl:rotate-180" />
             </Button>
           </CardContent>
         </Card>
@@ -231,8 +248,8 @@ export function RoommatesTool() {
                   onClick={() => answerQuestion(currentQ.id, opt.value)}
                   className={`w-full rounded-xl border-2 px-4 py-3.5 text-start text-sm font-medium transition-colors ${
                     selected
-                      ? "border-primary bg-accent/25 text-foreground"
-                      : "border-border hover:border-primary/40 hover:bg-muted/50"
+                      ? "border-primary bg-accent text-accent-foreground shadow-soft"
+                      : "border-border bg-card hover:border-foreground/30 hover:bg-secondary"
                   }`}
                 >
                   {opt.label[lang]}
@@ -246,8 +263,9 @@ export function RoommatesTool() {
                 variant="ghost"
                 disabled={qIdx === 0}
                 onClick={() => setQIdx((prev) => Math.max(0, prev - 1))}
+                aria-label={isUr ? "پچھلا سوال" : "Previous question"}
               >
-                ←
+                <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
               </Button>
               {qIdx < QUIZ_QUESTIONS.length - 1 ? (
                 <Button
@@ -255,8 +273,9 @@ export function RoommatesTool() {
                   variant="outline"
                   disabled={activeProfile.answers[currentQ.id] === undefined}
                   onClick={() => setQIdx((prev) => prev + 1)}
+                  aria-label={isUr ? "اگلا سوال" : "Next question"}
                 >
-                  →
+                  <ChevronRight className="h-4 w-4 rtl:rotate-180" />
                 </Button>
               ) : (
                 <Button
@@ -265,7 +284,7 @@ export function RoommatesTool() {
                   onClick={finishCurrentPerson}
                 >
                   {activeIdx < profiles.length - 1 ? s.finishPerson : s.seeResults}
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-4 w-4 rtl:rotate-180" />
                 </Button>
               )}
             </div>
@@ -276,11 +295,11 @@ export function RoommatesTool() {
       {/* Results */}
       {stage === "results" && results && (
         <div className="space-y-6">
-          {/* Matrix + overall score */}
+          {/* Matrix + overall score bar */}
           <Card className="overflow-hidden shadow-soft-lg">
             <div className="ta-strip ta-strip-thin w-full" />
             <CardHeader className="flex flex-wrap items-center justify-between gap-3 sm:flex-row">
-              <div>
+              <div className="space-y-2">
                 <CardTitle className="display-heading text-2xl">{s.matrixTitle}</CardTitle>
                 <p className="text-sm text-muted-foreground">
                   {s.overallLabel}:{" "}
@@ -288,6 +307,7 @@ export function RoommatesTool() {
                     {results.overallScore}%
                   </span>
                 </p>
+                <Progress value={results.overallScore} className="h-2 w-48" />
               </div>
               <div className="no-print flex flex-wrap gap-2">
                 <Button type="button" variant="outline" size="sm" onClick={resetAll}>
@@ -321,7 +341,7 @@ export function RoommatesTool() {
                               : score >= 75
                                 ? "bg-success/10 text-success"
                                 : score >= 50
-                                  ? "bg-accent/15 text-accent-foreground"
+                                  ? "bg-warning/20 text-foreground"
                                   : "bg-destructive/10 text-destructive"
                           }`}
                         >
@@ -380,11 +400,11 @@ export function RoommatesTool() {
             </div>
 
             <div className="mt-4 grid gap-4 sm:grid-cols-2">
-              <AgreementBlock title={s.secQuiet} rules={results.agreement.quietHours[lang]} />
-              <AgreementBlock title={s.secChores} rules={results.agreement.chores[lang]} />
-              <AgreementBlock title={s.secGuests} rules={results.agreement.guests[lang]} />
-              <AgreementBlock title={s.secCosts} rules={results.agreement.sharedCosts[lang]} />
-              <AgreementBlock title={s.secDeal} rules={results.agreement.dealBreakers[lang]} />
+              <AgreementBlock title={s.secQuiet} rules={results.agreement.quietHours[lang]} isUr={isUr} />
+              <AgreementBlock title={s.secChores} rules={results.agreement.chores[lang]} isUr={isUr} />
+              <AgreementBlock title={s.secGuests} rules={results.agreement.guests[lang]} isUr={isUr} />
+              <AgreementBlock title={s.secCosts} rules={results.agreement.sharedCosts[lang]} isUr={isUr} />
+              <AgreementBlock title={s.secDeal} rules={results.agreement.dealBreakers[lang]} isUr={isUr} />
             </div>
 
             <Separator className="my-5" />
@@ -432,14 +452,41 @@ export function RoommatesTool() {
   );
 }
 
-function AgreementBlock({ title, rules }: { title: string; rules: string[] }) {
+function AgreementBlock({
+  title,
+  rules,
+  isUr,
+}: {
+  title: string;
+  rules: string[];
+  isUr: boolean;
+}) {
   return (
     <div className="rounded-xl bg-muted/40 p-3.5">
       <h3 className="text-sm font-bold">{title}</h3>
-      <ul className="mt-2 space-y-1.5 text-xs leading-relaxed text-muted-foreground">
-        {rules.map((r, i) => (
-          <li key={i}>• {r}</li>
-        ))}
+      <ul className="mt-2 space-y-2 text-xs leading-relaxed text-muted-foreground">
+        {rules.map((r, i) => {
+          const isCompromise = r.startsWith("[Compromise]") || r.startsWith("[درمیانی حل]");
+          const cleanText = r.replace(/^\[(Compromise|درمیانی حل)\]\s*/, "");
+          return (
+            <li
+              key={i}
+              className={
+                isCompromise
+                  ? "rounded-lg border border-warning/45 bg-warning/15 p-2 text-foreground"
+                  : ""
+              }
+            >
+              {isCompromise && (
+                <span className="me-1.5 inline-block rounded bg-warning px-1.5 py-0.5 text-[10px] font-bold text-warning-foreground">
+                  {isUr ? "درمیانی حل" : "Compromise"}
+                </span>
+              )}
+              {!isCompromise && "• "}
+              {cleanText}
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

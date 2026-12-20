@@ -576,10 +576,10 @@ export function MoveForm({
                       type="button"
                       onClick={() => setMoveType(type)}
                       className={cn(
-                        "flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-sm font-semibold transition-all duration-200 hover:border-primary/50 hover:bg-accent/40",
+                        "flex flex-col items-center gap-2 rounded-2xl border-2 p-4 text-sm font-semibold transition-all duration-150 hover:border-foreground/30 hover:bg-secondary",
                         moveType === type
                           ? "border-primary bg-accent text-accent-foreground shadow-soft"
-                          : "border-border"
+                          : "border-border bg-card"
                       )}
                     >
                       <Boxes className="h-5 w-5" />

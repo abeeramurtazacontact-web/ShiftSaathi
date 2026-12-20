@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays, Check, Copy, MessageCircle, Printer, RotateCcw } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  Copy,
+  MessageCircle,
+  Printer,
+  RotateCcw,
+  ShieldAlert,
+  Wrench,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -10,6 +19,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -30,6 +40,7 @@ import {
 
 const STORAGE_KEY = "shiftsaathi:run-sheet:v1";
 const LAST_ESTIMATE_KEY = "shiftsaathi:last-estimate";
+const INVENTORY_KEY = "shiftsaathi:inventory:v1";
 
 const DEFAULT_INPUT: RunSheetInput = {
   fromCity: "Lahore",
@@ -40,12 +51,19 @@ const DEFAULT_INPUT: RunSheetInput = {
   moveType: "2 Bedroom",
 };
 
+interface InventoryReminder {
+  fragile: number;
+  dismantle: number;
+}
+
 export function RunSheetTool() {
   const { lang } = useLanguage();
+  const isUr = lang === "ur";
   const s = RUN_SHEET_STRINGS[lang];
   const [input, setInput] = React.useState<RunSheetInput>(DEFAULT_INPUT);
   const [done, setDone] = React.useState<Record<string, boolean>>({});
   const [loadedFromEstimate, setLoadedFromEstimate] = React.useState(false);
+  const [invReminder, setInvReminder] = React.useState<InventoryReminder | null>(null);
   const [hydrated, setHydrated] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 
@@ -74,6 +92,23 @@ export function RunSheetTool() {
           setLoadedFromEstimate(true);
         }
       }
+
+      const invRaw = window.localStorage.getItem(INVENTORY_KEY);
+      if (invRaw) {
+        const inv = JSON.parse(invRaw) as {
+          quantity?: number;
+          fragile?: boolean;
+          needsDismantling?: boolean;
+        }[];
+        if (Array.isArray(inv)) {
+          const active = inv.filter((i) => Number(i?.quantity) > 0);
+          const fragile = active.filter((i) => i.fragile).reduce((n, i) => n + (Number(i.quantity) || 0), 0);
+          const dismantle = active
+            .filter((i) => i.needsDismantling)
+            .reduce((n, i) => n + (Number(i.quantity) || 0), 0);
+          if (fragile > 0 || dismantle > 0) setInvReminder({ fragile, dismantle });
+        }
+      }
     } catch {
       // Ignore storage errors
     }
@@ -90,6 +125,10 @@ export function RunSheetTool() {
   }, [input, done, hydrated]);
 
   const steps = React.useMemo(() => buildRunSheet(input), [input]);
+  const doneCount = React.useMemo(
+    () => steps.filter((step) => done[step.id]).length,
+    [steps, done]
+  );
   const daysLeft = React.useMemo(() => getCountdownDays(input.moveDate), [input.moveDate]);
   const shareText = React.useMemo(
     () => buildRunSheetShareText(input, steps, lang),
@@ -269,6 +308,34 @@ export function RunSheetTool() {
           </Badge>
         </div>
 
+        {/* Live progress + inventory fragile/dismantle reminder */}
+        <div className="mt-3 space-y-2.5">
+          <div className="flex items-center justify-between text-xs text-muted-foreground">
+            <span>{isUr ? "آج کی پیش رفت" : "Move-day progress"}</span>
+            <span className="price font-semibold text-foreground">
+              {doneCount}/{steps.length} ({Math.round((doneCount / Math.max(1, steps.length)) * 100)}%)
+            </span>
+          </div>
+          <Progress value={(doneCount / Math.max(1, steps.length)) * 100} className="h-2" />
+
+          {invReminder && (
+            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-warning/40 bg-warning/15 px-3 py-2 text-xs text-foreground">
+              {invReminder.fragile > 0 && (
+                <span className="inline-flex items-center gap-1 font-medium text-destructive">
+                  <ShieldAlert className="h-3.5 w-3.5" />
+                  {invReminder.fragile} {isUr ? "نازک اشیاء (انوینٹری سے)" : "fragile items (from inventory)"}
+                </span>
+              )}
+              {invReminder.dismantle > 0 && (
+                <span className="inline-flex items-center gap-1 font-medium text-foreground">
+                  <Wrench className="h-3.5 w-3.5 text-warning" />
+                  {invReminder.dismantle} {isUr ? "کھولنے والا سامان" : "items need dismantling"}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+
         <ul className="mt-4 space-y-2.5">
           {steps.map((step) => (
             <li
@@ -301,7 +368,23 @@ export function RunSheetTool() {
           ))}
         </ul>
 
-        <p className="mt-4 text-[11px] text-muted-foreground">{s.footerNote}</p>
+        {/* Printable fridge-friendly contact strip */}
+        <div className="mt-5 grid gap-4 border-t pt-4 text-xs sm:grid-cols-3">
+          <div>
+            <div className="h-6 border-b border-foreground/50" />
+            <p className="mt-1 text-muted-foreground">{isUr ? "موور / کمپنی کا نام" : "Mover / Company name"}</p>
+          </div>
+          <div>
+            <div className="h-6 border-b border-foreground/50" />
+            <p className="mt-1 text-muted-foreground">{isUr ? "ڈرائیور فون نمبر" : "Driver phone number"}</p>
+          </div>
+          <div>
+            <div className="h-6 border-b border-foreground/50" />
+            <p className="mt-1 text-muted-foreground">{isUr ? "گاڑی نمبر پلیٹ" : "Truck plate number"}</p>
+          </div>
+        </div>
+
+        <p className="mt-3 text-[11px] text-muted-foreground">{s.footerNote}</p>
       </section>
     </div>
   );

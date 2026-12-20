@@ -24,8 +24,8 @@ const VERDICT_STYLE: Record<
     Icon: CheckCircle2,
   },
   low: {
-    box: "border-accent/50 bg-accent/15",
-    chip: "bg-accent text-accent-foreground",
+    box: "border-warning/45 bg-warning/15",
+    chip: "bg-warning text-warning-foreground",
     key: "quote.verdict.low",
     msgKey: "quote.msg.low",
     Icon: TriangleAlert,
@@ -63,7 +63,7 @@ export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
   return (
     <section className="rounded-2xl border bg-card p-5 shadow-soft sm:p-6">
       <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent/20 text-accent-foreground">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent/20 text-success">
           <HelpCircle className="h-5 w-5" />
         </span>
         <div>
@@ -133,7 +133,7 @@ export function QuoteChecker({ estimate }: { estimate: CostEstimate }) {
               <p className="price text-sm font-semibold">
                 {t("quote.position")}: {formatPKR(verdict.quote)}
               </p>
-              <span className={cn("price rounded-full px-2 py-0.5 text-xs font-semibold", style.chip)}>
+              <span className={cn("price rounded-md px-2 py-0.5 text-xs font-bold", style.chip)}>
                 {verdict.differencePct > 0 ? "+" : ""}
                 {verdict.differencePct}%
               </span>

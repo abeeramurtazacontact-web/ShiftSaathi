@@ -85,9 +85,14 @@ export default async function MovePage({
         <DeleteMoveButton id={move.id} />
       </div>
 
-      <h1 className="display-heading mb-6 text-3xl font-semibold tracking-tight">
-        {move.from_city} → {move.to_city}
-      </h1>
+      <div className="mb-6">
+        <p className="mb-1 text-xs font-bold uppercase tracking-wider text-success">
+          {move.move_type}
+        </p>
+        <h1 className="display-heading text-3xl text-foreground sm:text-4xl">
+          {move.from_city} → {move.to_city}
+        </h1>
+      </div>
 
       <EstimateResult
         meta={{

@@ -3,7 +3,6 @@ import { cookies } from "next/headers";
 
 import { MoveForm, type MoveFormInitial } from "@/components/move-form";
 import { MoveJourneyStrip } from "@/components/move-journey-strip";
-import { Badge } from "@/components/ui/badge";
 import { createClient } from "@/lib/supabase/server";
 import { translate, type Lang } from "@/lib/i18n";
 import type { CostEstimate, MoveRecord, MoveType } from "@/types";
@@ -77,15 +76,15 @@ export default async function EstimatePage({
   return (
     <div className="container max-w-3xl py-10 md:py-14">
       <div className="mb-8 text-center">
-        <Badge variant="accent" className="mb-4">
+        <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-success">
           {initial
             ? translate(lang, "estimate.badge.edit")
             : translate(lang, "estimate.badge.free")}
-        </Badge>
-        <h1 className="display-heading text-4xl sm:text-5xl">
+        </p>
+        <h1 className="display-heading text-4xl text-foreground sm:text-5xl">
           {translate(lang, "estimate.title")}
         </h1>
-        <p className="mx-auto mt-4 max-w-xl text-lg text-muted-foreground">
+        <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground sm:text-lg">
           {translate(lang, "estimate.subtitle")}
         </p>
       </div>

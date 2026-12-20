@@ -4,57 +4,65 @@
 
 @layer base {
   :root {
-    /* ShiftSaathi palette — cream paper, deep ink navy, marigold, truck green, brick red */
-    --background: 40 48% 96%;
-    --foreground: 217 48% 15%;
-    --card: 42 56% 99%;
-    --card-foreground: 217 48% 15%;
-    --popover: 42 56% 99%;
-    --popover-foreground: 217 48% 15%;
-    /* Primary: deep ink navy */
-    --primary: 217 48% 19%;
-    --primary-foreground: 40 60% 98%;
-    /* Secondary / muted: aged cream */
-    --secondary: 40 38% 91%;
-    --secondary-foreground: 217 44% 20%;
-    --muted: 40 34% 93%;
-    --muted-foreground: 217 16% 38%;
-    /* Accent: marigold */
-    --accent: 38 95% 54%;
-    --accent-foreground: 26 72% 20%;
-    /* Verdict colours */
-    --success: 150 46% 28%; /* truck green — a fair quote */
+    /* ShiftSaathi Mobility-Tech Design System — crisp neutral canvas, obsidian ink, Electric Jade accent */
+    --background: 210 20% 97.5%;
+    --foreground: 220 26% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 220 26% 11%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 220 26% 11%;
+    /* Primary: deep obsidian charcoal for high-contrast headings & solid actions */
+    --primary: 220 24% 11%;
+    --primary-foreground: 0 0% 100%;
+    /* Secondary / muted: crisp cool slate */
+    --secondary: 210 18% 93.5%;
+    --secondary-foreground: 220 22% 16%;
+    --muted: 210 16% 94.5%;
+    --muted-foreground: 218 12% 40%;
+    /* Brand Accent: ShiftSaathi Electric Jade (distinct from raw yellow-lime) */
+    --accent: 152 84% 43%;
+    --accent-foreground: 152 68% 8%;
+    /* Semantic status colours (always paired with text/icons) */
+    --success: 152 72% 28%;
     --success-foreground: 0 0% 100%;
-    --destructive: 8 68% 44%; /* brick red — overpriced */
+    --warning: 36 92% 45%;
+    --warning-foreground: 28 72% 10%;
+    --destructive: 4 76% 49%;
     --destructive-foreground: 0 0% 100%;
-    --border: 38 30% 82%;
-    --input: 38 30% 82%;
-    --ring: 38 95% 54%;
-    --radius: 0.6rem;
+    --info: 214 82% 48%;
+    --info-foreground: 0 0% 100%;
+    --border: 214 18% 87%;
+    --input: 214 18% 84%;
+    --ring: 152 84% 38%;
+    --radius: 0.75rem;
   }
 
   .dark {
-    --background: 217 32% 9%;
-    --foreground: 40 30% 94%;
-    --card: 217 30% 12%;
-    --card-foreground: 40 30% 94%;
-    --popover: 217 30% 12%;
-    --popover-foreground: 40 30% 94%;
-    --primary: 40 62% 90%;
-    --primary-foreground: 217 48% 13%;
-    --secondary: 217 20% 18%;
-    --secondary-foreground: 40 30% 94%;
-    --muted: 217 20% 18%;
-    --muted-foreground: 40 12% 66%;
-    --accent: 38 82% 56%;
-    --accent-foreground: 26 60% 12%;
-    --success: 150 40% 50%;
-    --success-foreground: 217 48% 10%;
-    --destructive: 8 62% 52%;
+    --background: 220 22% 7%;
+    --foreground: 210 20% 96%;
+    --card: 220 20% 10.5%;
+    --card-foreground: 210 20% 96%;
+    --popover: 220 20% 11%;
+    --popover-foreground: 210 20% 96%;
+    --primary: 210 20% 96%;
+    --primary-foreground: 220 26% 9%;
+    --secondary: 220 16% 16%;
+    --secondary-foreground: 210 18% 94%;
+    --muted: 220 16% 15%;
+    --muted-foreground: 216 12% 66%;
+    --accent: 152 82% 50%;
+    --accent-foreground: 152 70% 7%;
+    --success: 152 66% 52%;
+    --success-foreground: 152 70% 7%;
+    --warning: 38 92% 56%;
+    --warning-foreground: 28 72% 9%;
+    --destructive: 4 78% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 217 18% 24%;
-    --input: 217 18% 24%;
-    --ring: 38 82% 56%;
+    --info: 214 84% 64%;
+    --info-foreground: 220 26% 9%;
+    --border: 220 14% 20%;
+    --input: 220 14% 22%;
+    --ring: 152 82% 50%;
   }
 }
 
@@ -63,7 +71,7 @@
     @apply border-border;
   }
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased selection:bg-accent/30 selection:text-foreground;
   }
   /* Urdu typography: switch the whole app to the Urdu face when lang=ur */
   html[lang="ur"] body {
@@ -83,13 +91,16 @@
 }
 
 @layer utilities {
-  /* Editorial display headings: characterful font, tight tracking */
+  /* Mobility-tech geometric display headings */
   .display-heading {
-    font-family: var(--font-display), Georgia, "Times New Roman", serif;
-    @apply font-extrabold tracking-tight;
+    font-family: var(--font-display), var(--font-geist-sans), system-ui,
+      sans-serif;
+    @apply font-extrabold;
+    letter-spacing: -0.03em;
     line-height: 1.04;
+    text-wrap: balance;
   }
-  /* Prices: mono + tabular numerals so columns line up */
+  /* Prices: mono + tabular numerals so columns align cleanly */
   .price {
     font-family: var(--font-geist-mono), ui-monospace, monospace;
     font-variant-numeric: tabular-nums;
@@ -98,29 +109,31 @@
   .text-balance {
     text-wrap: balance;
   }
-  /* Paper-like card elevation */
+  /* Crisp flat mobility-tech elevation */
   .shadow-soft {
-    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.05),
-      0 12px 30px -18px hsl(var(--foreground) / 0.28);
+    box-shadow: 0 1px 2px hsl(var(--foreground) / 0.04),
+      0 8px 24px -16px hsl(var(--foreground) / 0.14);
   }
   .shadow-soft-lg {
-    box-shadow: 0 2px 4px hsl(var(--foreground) / 0.06),
-      0 28px 56px -26px hsl(var(--foreground) / 0.34);
+    box-shadow: 0 2px 6px hsl(var(--foreground) / 0.05),
+      0 24px 48px -24px hsl(var(--foreground) / 0.2);
   }
-  /* Restrained truck-art strip: a thin two-tone diagonal band */
-  .ta-strip {
-    background-image: repeating-linear-gradient(
-      135deg,
-      hsl(var(--primary)) 0 7px,
-      hsl(var(--accent)) 7px 14px
+  /* ShiftSaathi Electric Jade mobility signal bar (replaces legacy diagonal stripes) */
+  .ta-strip,
+  .brand-bar {
+    background-image: linear-gradient(
+      90deg,
+      hsl(var(--accent)) 0%,
+      hsl(152 72% 38%) 55%,
+      hsl(var(--primary)) 100%
     );
   }
   .ta-strip-thin {
-    height: 4px;
+    height: 3px;
   }
   /* Single, subtle staggered entrance (kept under 300ms) */
   .animate-rise {
-    animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation: rise 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .flip-x {
     transform: scaleX(-1);

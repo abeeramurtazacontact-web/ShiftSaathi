@@ -28,36 +28,48 @@ export function HeaderBar({ email }: { email: string | null }) {
   const { t } = useLanguage();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b bg-background/85 backdrop-blur supports-[backdrop-filter]:bg-background/70">
+    <header className="no-print sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
       <div className="container flex h-16 items-center justify-between gap-2 sm:gap-4">
-        <Link href="/" className="flex shrink-0 items-center gap-2 font-semibold sm:gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
+        <Link
+          href="/"
+          className="flex shrink-0 items-center gap-2 whitespace-nowrap font-semibold sm:gap-2.5"
+        >
+          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-soft">
             <Truck className="h-5 w-5" />
           </span>
-          <span className="display-heading text-lg sm:text-xl">
-            Shift<span className="text-accent-foreground">Saathi</span>
+          <span className="display-heading text-lg text-foreground sm:text-xl">
+            Shift<span className="text-success">Saathi</span>
           </span>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-semibold text-muted-foreground md:flex">
-          <Link href="/#features" className="transition-colors hover:text-foreground">
+        <nav className="hidden items-center gap-1 text-sm font-semibold text-muted-foreground md:flex">
+          <Link
+            href="/#features"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
             {t("nav.features")}
           </Link>
-          <Link href="/#how" className="transition-colors hover:text-foreground">
+          <Link
+            href="/#how"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
             {t("nav.how")}
           </Link>
-          <Link href="/estimate" className="transition-colors hover:text-foreground">
+          <Link
+            href="/estimate"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
             {t("nav.estimate")}
           </Link>
           <DropdownMenu>
-            <DropdownMenuTrigger className="inline-flex items-center gap-1 transition-colors hover:text-foreground focus:outline-none">
+            <DropdownMenuTrigger className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground focus:outline-none">
               {t("nav.tools")}
               <ChevronDown className="h-3.5 w-3.5" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="start" className="w-48">
+            <DropdownMenuContent align="start" className="w-52">
               {TOOL_LINKS.map((item) => (
                 <DropdownMenuItem key={item.href} asChild>
-                  <Link href={item.href} className="cursor-pointer">
+                  <Link href={item.href} className="cursor-pointer font-medium">
                     {t(item.key)}
                   </Link>
                 </DropdownMenuItem>
@@ -69,20 +81,20 @@ export function HeaderBar({ email }: { email: string | null }) {
         <div className="flex items-center gap-1.5 sm:gap-2">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="sm" className="px-2 md:hidden">
+              <Button variant="ghost" size="sm" className="px-2.5 md:hidden">
                 {t("nav.tools")}
                 <ChevronDown className="h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
+            <DropdownMenuContent align="end" className="w-52">
               <DropdownMenuItem asChild>
-                <Link href="/estimate" className="cursor-pointer">
+                <Link href="/estimate" className="cursor-pointer font-semibold">
                   {t("nav.estimate")}
                 </Link>
               </DropdownMenuItem>
               {TOOL_LINKS.map((item) => (
                 <DropdownMenuItem key={item.href} asChild>
-                  <Link href={item.href} className="cursor-pointer">
+                  <Link href={item.href} className="cursor-pointer font-medium">
                     {t(item.key)}
                   </Link>
                 </DropdownMenuItem>
@@ -94,7 +106,12 @@ export function HeaderBar({ email }: { email: string | null }) {
           {email ? (
             <UserNav email={email} />
           ) : (
-            <Button asChild size="sm" className="hidden sm:inline-flex">
+            <Button
+              asChild
+              variant="accent"
+              size="sm"
+              className="hidden sm:inline-flex"
+            >
               <Link href="/estimate">{t("nav.estimateCta")}</Link>
             </Button>
           )}

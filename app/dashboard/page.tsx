@@ -56,16 +56,19 @@ export default async function DashboardPage() {
 
   return (
     <div className="container py-10 md:py-14">
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+      <div className="flex flex-col justify-between gap-4 border-b border-border pb-6 sm:flex-row sm:items-end">
         <div>
-          <h1 className="display-heading text-3xl font-semibold tracking-tight sm:text-4xl">
+          <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-success">
+            {tr("nav.dashboard")}
+          </p>
+          <h1 className="display-heading text-3xl text-foreground sm:text-4xl">
             {tr("dash.title")}
           </h1>
           <p className="mt-2 text-sm text-muted-foreground">
             {tr("dash.signedIn")} {user.email}
           </p>
         </div>
-        <Button asChild>
+        <Button asChild variant="accent">
           <Link href="/estimate">
             <PlusCircle className="h-4 w-4" />
             {tr("dash.newEstimate")}
@@ -109,18 +112,18 @@ export default async function DashboardPage() {
         {!error && moves.length === 0 && (
           <Card>
             <CardContent className="flex flex-col items-center gap-4 py-16 text-center">
-              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+              <span className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent/20 text-success">
                 <Package className="h-6 w-6" />
               </span>
               <div>
-                <h2 className="display-heading text-lg font-semibold">
+                <h2 className="display-heading text-lg text-foreground">
                   {tr("dash.noEstimates")}
                 </h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {tr("dash.noEstimatesSub")}
                 </p>
               </div>
-              <Button asChild>
+              <Button asChild variant="accent">
                 <Link href="/estimate">
                   {tr("nav.estimateCta")}
                   <ArrowRight className="h-4 w-4" />
@@ -214,12 +217,14 @@ function StatCard({
   return (
     <Card>
       <CardContent className="flex items-center gap-4 py-5">
-        <span className="flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
+        <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-accent/20 text-success">
           {icon}
         </span>
         <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="price text-xl font-semibold">{value}</p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+            {label}
+          </p>
+          <p className="price text-2xl font-bold text-foreground">{value}</p>
         </div>
       </CardContent>
     </Card>

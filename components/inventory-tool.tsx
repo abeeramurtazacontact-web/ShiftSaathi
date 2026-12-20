@@ -5,11 +5,13 @@ import Link from "next/link";
 import {
   ArrowRight,
   Boxes,
+  MessageCircle,
   Plus,
   Printer,
   RotateCcw,
   ShieldAlert,
   Trash2,
+  Truck,
   Wrench,
 } from "lucide-react";
 
@@ -18,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
 import {
   Select,
   SelectContent,
@@ -39,10 +42,37 @@ import {
 
 const STORAGE_KEY = "shiftsaathi:inventory:v1";
 
+function getTruckFit(boxes: number, isUr: boolean) {
+  if (boxes <= 14) {
+    return {
+      label: isUr ? "چھوٹا سوزوکی / پک اپ (مثال)" : "Suzuki Pickup / Small Load (illustrative)",
+      pct: Math.min(100, Math.round((boxes / 14) * 100)),
+    };
+  }
+  if (boxes <= 28) {
+    return {
+      label: isUr ? "۱۴ تا ۱۶ فٹ مزدا ٹرک (مثال)" : "14–16 ft Mazda Truck (illustrative)",
+      pct: Math.min(100, Math.round((boxes / 28) * 100)),
+    };
+  }
+  if (boxes <= 48) {
+    return {
+      label: isUr ? "۲۲ فٹ بڑا ٹرک (مثال)" : "22 ft Large Truck (illustrative)",
+      pct: Math.min(100, Math.round((boxes / 48) * 100)),
+    };
+  }
+  return {
+    label: isUr ? "۲۶ فٹ کنٹینر (مثال)" : "26 ft Container (illustrative)",
+    pct: 100,
+  };
+}
+
 export function InventoryTool() {
   const { lang } = useLanguage();
+  const isUr = lang === "ur";
   const s = INVENTORY_STRINGS[lang];
   const [items, setItems] = React.useState<InventoryItem[]>(DEFAULT_INVENTORY);
+  const [activeRoom, setActiveRoom] = React.useState<RoomId | "all">("all");
   const [hydrated, setHydrated] = React.useState(false);
   const [customName, setCustomName] = React.useState("");
   const [customRoom, setCustomRoom] = React.useState<RoomId>("misc");
@@ -70,10 +100,45 @@ export function InventoryTool() {
   }, [items, hydrated]);
 
   const summary = React.useMemo(() => summarizeInventory(items), [items]);
+  const truckFit = React.useMemo(
+    () => getTruckFit(summary.suggestedBoxes, isUr),
+    [summary.suggestedBoxes, isUr]
+  );
+
   const estimateHref = React.useMemo(() => {
     const encoded = encodeInventoryForHash(items);
     return encoded ? `/estimate#inventory=${encoded}` : "/estimate";
   }, [items]);
+
+  const whatsappBrief = React.useMemo(() => {
+    const fragile = summary.fragileList
+      .map((i) => `${isUr ? i.nameUr : i.name} ×${i.quantity}`)
+      .join(", ");
+    const dismantle = summary.dismantleList
+      .map((i) => `${isUr ? i.nameUr : i.name} ×${i.quantity}`)
+      .join(", ");
+    return isUr
+      ? [
+          `*ShiftSaathi — سامان کی تفصیل*`,
+          `کل اشیاء: ${summary.totalItemCount}`,
+          `مجوزہ کارٹن: ~${summary.suggestedBoxes}`,
+          `گاڑی کا اندازہ: ${truckFit.label}`,
+          fragile ? `نازک اشیاء: ${fragile}` : "",
+          dismantle ? `کھولنے والا سامان: ${dismantle}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n")
+      : [
+          `*ShiftSaathi — Pre-Move Inventory Brief*`,
+          `Total items: ${summary.totalItemCount}`,
+          `Suggested boxes: ~${summary.suggestedBoxes}`,
+          `Truck guide: ${truckFit.label}`,
+          fragile ? `Fragile items: ${fragile}` : "",
+          dismantle ? `Needs dismantling: ${dismantle}` : "",
+        ]
+          .filter(Boolean)
+          .join("\n");
+  }, [summary, truckFit.label, isUr]);
 
   function changeQty(id: string, delta: number) {
     setItems((prev) =>
@@ -114,18 +179,31 @@ export function InventoryTool() {
     setCustomName("");
   }
 
+  const visibleRooms =
+    activeRoom === "all" ? ROOM_ORDER : ROOM_ORDER.filter((r) => r === activeRoom);
+
   return (
     <div className="space-y-6">
       {/* Controls & summary (hidden when printing) */}
       <div className="no-print space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/70 px-4 py-3 text-xs text-foreground">
           <p>{s.illustrative}</p>
           <div className="flex flex-wrap gap-2">
             <Button asChild size="sm">
               <Link href={estimateHref}>
                 {s.sendToEstimate}
-                <ArrowRight className="h-4 w-4" />
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" />
               </Link>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(whatsappBrief)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <MessageCircle className="h-4 w-4" />
+                {isUr ? "موور کو بھیجیں" : "WhatsApp brief"}
+              </a>
             </Button>
             <Button type="button" size="sm" variant="outline" onClick={() => window.print()}>
               <Printer className="h-4 w-4" />
@@ -151,17 +229,74 @@ export function InventoryTool() {
           </div>
         </div>
 
-        {/* Summary KPIs */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {/* Summary KPIs + Truck Load Gauge */}
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
           <StatBox label={s.totalItems} value={summary.totalItemCount} />
-          <StatBox label={s.suggestedBoxes} value={summary.suggestedBoxes} icon={<Boxes className="h-4 w-4 text-primary" />} />
-          <StatBox label={s.fragileItems} value={summary.fragileCount} icon={<ShieldAlert className="h-4 w-4 text-destructive" />} />
-          <StatBox label={s.dismantleItems} value={summary.dismantlingCount} icon={<Wrench className="h-4 w-4 text-accent-foreground" />} />
+          <StatBox
+            label={s.suggestedBoxes}
+            value={summary.suggestedBoxes}
+            icon={<Boxes className="h-4 w-4 text-primary" />}
+          />
+          <StatBox
+            label={s.fragileItems}
+            value={summary.fragileCount}
+            icon={<ShieldAlert className="h-4 w-4 text-destructive" />}
+          />
+          <StatBox
+            label={s.dismantleItems}
+            value={summary.dismantlingCount}
+            icon={<Wrench className="h-4 w-4 text-warning" />}
+          />
+          <Card className="shadow-soft sm:col-span-2 lg:col-span-1">
+            <CardContent className="flex h-full flex-col justify-between gap-2 p-4">
+              <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+                <span>{isUr ? "گاڑی کا اندازہ" : "Truck fit"}</span>
+                <Truck className="h-4 w-4 text-primary" />
+              </div>
+              <p className="text-xs font-semibold leading-snug">{truckFit.label}</p>
+              <Progress value={truckFit.pct} className="h-2" />
+            </CardContent>
+          </Card>
+        </div>
+
+        {/* Room Filter Chips (keeps 375px scrolling effortless) */}
+        <div className="flex gap-2 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setActiveRoom("all")}
+            className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              activeRoom === "all"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card hover:bg-muted"
+            }`}
+          >
+            {isUr ? "تمام کمرے" : "All rooms"} ({summary.totalItemCount})
+          </button>
+          {ROOM_ORDER.map((roomId) => {
+            const count = items
+              .filter((i) => i.room === roomId)
+              .reduce((sum, i) => sum + i.quantity, 0);
+            return (
+              <button
+                key={roomId}
+                type="button"
+                onClick={() => setActiveRoom(roomId)}
+                className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  activeRoom === roomId
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card hover:bg-muted"
+                }`}
+              >
+                {ROOM_LABELS[roomId][lang]}{" "}
+                <span className="price opacity-75">({count})</span>
+              </button>
+            );
+          })}
         </div>
 
         {/* Room sections */}
-        <div className="grid gap-5 lg:grid-cols-2">
-          {ROOM_ORDER.map((roomId) => {
+        <div className={`grid gap-5 ${activeRoom === "all" ? "lg:grid-cols-2" : "lg:grid-cols-1"}`}>
+          {visibleRooms.map((roomId) => {
             const roomItems = items.filter((i) => i.room === roomId);
             if (roomItems.length === 0) return null;
             return (
@@ -172,79 +307,82 @@ export function InventoryTool() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-2.5 pt-0">
-                  {roomItems.map((item) => (
-                    <div
-                      key={item.id}
-                      className={`rounded-xl border p-3 transition-colors ${
-                        item.quantity > 0 ? "bg-card" : "bg-muted/30 opacity-80"
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
-                          <span className="text-sm font-medium">
-                            {lang === "ur" ? item.nameUr : item.name}
-                          </span>
-                          {item.id.startsWith("custom-") && (
-                            <button
+                  {roomItems.map((item) => {
+                    const displayName = isUr ? item.nameUr : item.name;
+                    return (
+                      <div
+                        key={item.id}
+                        className={`rounded-xl border p-3 transition-colors ${
+                          item.quantity > 0 ? "bg-card" : "bg-muted/30 opacity-80"
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium">{displayName}</span>
+                            {item.id.startsWith("custom-") && (
+                              <button
+                                type="button"
+                                onClick={() => removeCustom(item.id)}
+                                className="text-muted-foreground hover:text-destructive"
+                                aria-label={isUr ? `${displayName} ہٹائیں` : `Remove ${displayName}`}
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <Button
                               type="button"
-                              onClick={() => removeCustom(item.id)}
-                              className="text-muted-foreground hover:text-destructive"
-                              aria-label="Remove"
+                              size="icon"
+                              variant="outline"
+                              className="h-7 w-7"
+                              onClick={() => changeQty(item.id, -1)}
+                              aria-label={isUr ? `${displayName} کم کریں` : `Decrease ${displayName}`}
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          )}
+                              −
+                            </Button>
+                            <span className="price w-6 text-center text-sm font-semibold">
+                              {item.quantity}
+                            </span>
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant="outline"
+                              className="h-7 w-7"
+                              onClick={() => changeQty(item.id, 1)}
+                              aria-label={isUr ? `${displayName} بڑھائیں` : `Increase ${displayName}`}
+                            >
+                              +
+                            </Button>
+                          </div>
                         </div>
-                        <div className="flex items-center gap-1.5">
-                          <Button
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button
                             type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-7 w-7"
-                            onClick={() => changeQty(item.id, -1)}
+                            onClick={() => toggleFlag(item.id, "fragile")}
+                            className={`rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
+                              item.fragile
+                                ? "border-destructive/50 bg-destructive/10 text-destructive"
+                                : "border-border text-muted-foreground hover:bg-muted"
+                            }`}
                           >
-                            −
-                          </Button>
-                          <span className="price w-6 text-center text-sm font-semibold">
-                            {item.quantity}
-                          </span>
-                          <Button
+                            {s.fragile}
+                          </button>
+                          <button
                             type="button"
-                            size="icon"
-                            variant="outline"
-                            className="h-7 w-7"
-                            onClick={() => changeQty(item.id, 1)}
+                            onClick={() => toggleFlag(item.id, "needsDismantling")}
+                            className={`rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
+                              item.needsDismantling
+                                ? "border-warning/50 bg-warning/15 text-foreground"
+                                : "border-border text-muted-foreground hover:bg-muted"
+                            }`}
                           >
-                            +
-                          </Button>
+                            {s.dismantle}
+                          </button>
                         </div>
                       </div>
-                      <div className="mt-2 flex flex-wrap gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleFlag(item.id, "fragile")}
-                          className={`rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
-                            item.fragile
-                              ? "border-destructive/50 bg-destructive/10 text-destructive"
-                              : "border-border text-muted-foreground hover:bg-muted"
-                          }`}
-                        >
-                          {s.fragile}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => toggleFlag(item.id, "needsDismantling")}
-                          className={`rounded-md border px-2 py-0.5 text-xs font-medium transition-colors ${
-                            item.needsDismantling
-                              ? "border-accent/60 bg-accent/20 text-accent-foreground"
-                              : "border-border text-muted-foreground hover:bg-muted"
-                          }`}
-                        >
-                          {s.dismantle}
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </CardContent>
               </Card>
             );
@@ -309,7 +447,7 @@ export function InventoryTool() {
                 <ul className="space-y-1 text-sm">
                   {summary.fragileList.map((i) => (
                     <li key={i.id} className="flex justify-between">
-                      <span>{lang === "ur" ? i.nameUr : i.name}</span>
+                      <span>{isUr ? i.nameUr : i.name}</span>
                       <span className="price font-semibold">×{i.quantity}</span>
                     </li>
                   ))}
@@ -321,7 +459,7 @@ export function InventoryTool() {
           <Card className="shadow-soft">
             <CardHeader className="pb-2">
               <CardTitle className="flex items-center gap-2 text-base">
-                <Wrench className="h-4 w-4 text-accent-foreground" />
+                <Wrench className="h-4 w-4 text-warning" />
                 {s.dismantleListTitle}
               </CardTitle>
             </CardHeader>
@@ -332,7 +470,7 @@ export function InventoryTool() {
                 <ul className="space-y-1 text-sm">
                   {summary.dismantleList.map((i) => (
                     <li key={i.id} className="flex justify-between">
-                      <span>{lang === "ur" ? i.nameUr : i.name}</span>
+                      <span>{isUr ? i.nameUr : i.name}</span>
                       <span className="price font-semibold">×{i.quantity}</span>
                     </li>
                   ))}
@@ -382,7 +520,7 @@ export function InventoryTool() {
                       {ROOM_LABELS[item.room][lang]}
                     </td>
                     <td className="py-1 pe-2 font-medium">
-                      {lang === "ur" ? item.nameUr : item.name}
+                      {isUr ? item.nameUr : item.name}
                     </td>
                     <td className="price py-1 pe-2 text-center">{item.quantity}</td>
                     <td className="py-1 pe-2">{marks || "—"}</td>

@@ -83,9 +83,12 @@ function readSnapshot(): JourneySnapshot {
   try {
     const invRaw = window.localStorage.getItem("shiftsaathi:inventory:v1");
     if (invRaw) {
-      const parsed = JSON.parse(invRaw) as { qty?: number }[];
+      const parsed = JSON.parse(invRaw) as { quantity?: number; qty?: number }[];
       if (Array.isArray(parsed)) {
-        next.inventoryQty = parsed.reduce((sum, item) => sum + (Number(item?.qty) > 0 ? Number(item.qty) : 0), 0);
+        next.inventoryQty = parsed.reduce((sum, item) => {
+          const val = Number(item?.quantity ?? item?.qty);
+          return sum + (val > 0 ? val : 0);
+        }, 0);
       }
     }
   } catch {
@@ -207,15 +210,15 @@ export function MoveJourneyStrip({ className }: { className?: string }) {
     <nav
       aria-label={isUr ? "منتقلی کا سفر" : "Your move journey"}
       className={cn(
-        "no-print rounded-2xl border bg-card/80 p-3 shadow-soft",
+        "no-print rounded-2xl border border-border bg-card p-3.5 shadow-soft",
         className
       )}
     >
-      <div className="mb-2 flex items-center justify-between gap-2 px-1">
-        <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
-          {isUr ? "آپ کے پورے گھر کا سفر (اس براؤزر میں محفوظ)" : "Your move journey · saved on this device"}
+      <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
+        <span className="text-xs font-semibold text-muted-foreground">
+          {isUr ? "آپ کے پورے گھر کا سفر · اس براؤزر میں محفوظ" : "Your move journey · saved on this device"}
         </span>
-        <span className="price text-[11px] font-semibold text-foreground">
+        <span className="price text-xs font-bold text-foreground">
           {savedSteps}/{stages.length} {isUr ? "مراحل" : "started"}
         </span>
       </div>
@@ -227,22 +230,22 @@ export function MoveJourneyStrip({ className }: { className?: string }) {
               key={stage.href}
               href={stage.href}
               className={cn(
-                "group flex min-w-[140px] shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2 transition-colors lg:min-w-0",
+                "group flex min-w-[144px] shrink-0 items-center gap-2.5 rounded-xl border px-3 py-2.5 transition-colors lg:min-w-0",
                 isCurrent
-                  ? "border-primary bg-primary text-primary-foreground"
+                  ? "border-primary bg-primary text-primary-foreground shadow-soft"
                   : stage.active
-                    ? "border-success/40 bg-success/5 hover:border-primary/40 hover:bg-muted/60"
-                    : "border-border bg-background hover:border-primary/40 hover:bg-muted/60"
+                    ? "border-success/30 bg-success/5 hover:border-success/60 hover:bg-secondary/60"
+                    : "border-border bg-background hover:border-foreground/25 hover:bg-secondary/60"
               )}
             >
               <span
                 className={cn(
                   "flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-xs font-bold",
                   isCurrent
-                    ? "bg-primary-foreground/15 text-primary-foreground"
+                    ? "bg-accent text-accent-foreground"
                     : stage.active
                       ? "bg-success/15 text-success"
-                      : "bg-muted text-muted-foreground"
+                      : "bg-secondary text-muted-foreground"
                 )}
               >
                 {stage.active && !isCurrent ? (

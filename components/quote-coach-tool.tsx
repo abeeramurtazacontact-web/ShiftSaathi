@@ -170,7 +170,7 @@ export function QuoteCoachTool() {
     <div className="space-y-6">
       <QuoteForensicPanel onAddQuote={addScannedQuote} />
 
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/70 px-4 py-3 text-xs text-foreground">
         <p>{s.illustrative}</p>
         {quotes.length < 3 && (
           <Button type="button" size="sm" variant="outline" onClick={addQuote}>
@@ -232,7 +232,7 @@ export function QuoteCoachTool() {
             riskLevel === "high"
               ? "bg-destructive/10 text-destructive border-destructive/40"
               : riskLevel === "medium"
-                ? "bg-accent/20 text-accent-foreground border-accent/50"
+                ? "bg-warning/15 text-foreground border-warning/45"
                 : "bg-success/15 text-success border-success/40";
           const riskLabel =
             riskLevel === "high"
@@ -395,7 +395,7 @@ export function QuoteCoachTool() {
                             className={`mt-0.5 h-3.5 w-3.5 shrink-0 ${
                               flag.severity === "high"
                                 ? "text-destructive"
-                                : "text-accent-foreground"
+                                : "text-warning"
                             }`}
                           />
                           <span>{lang === "ur" ? flag.message.ur : flag.message.en}</span>

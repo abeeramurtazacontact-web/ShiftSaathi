@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 
-import { Badge } from "@/components/ui/badge";
 import { RoommatesTool } from "@/components/roommates-tool";
 import { ROOMMATE_STRINGS } from "@/lib/roommates";
 import type { Lang } from "@/lib/i18n";
@@ -19,11 +18,13 @@ export default function RoommatesPage() {
   return (
     <div className="container max-w-4xl py-10 md:py-14">
       <div className="no-print mb-8 text-center">
-        <Badge variant="accent" className="mb-4">
+        <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-success">
           {s.badge}
-        </Badge>
-        <h1 className="display-heading text-4xl sm:text-5xl">{s.title}</h1>
-        <p className="mx-auto mt-4 max-w-2xl text-lg text-muted-foreground">
+        </p>
+        <h1 className="display-heading text-4xl text-foreground sm:text-5xl">
+          {s.title}
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-base text-muted-foreground sm:text-lg">
           {s.subtitle}
         </p>
       </div>

@@ -29,18 +29,19 @@ export default async function LoginPage({
   }
 
   return (
-    <div className="container flex max-w-md flex-col items-center py-12 md:py-20">
-      <Link href="/" className="mb-6 flex items-center gap-2.5">
-        <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary text-primary-foreground shadow-soft">
+    <div className="container flex max-w-md flex-col items-center py-14 md:py-24">
+      <Link href="/" className="mb-7 flex items-center gap-2.5">
+        <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent text-accent-foreground shadow-soft">
           <Truck className="h-5 w-5" />
         </span>
-        <span className="display-heading text-xl font-semibold tracking-tight">
-          Shift<span className="text-primary">Saathi</span>
+        <span className="display-heading text-2xl text-foreground">
+          Shift<span className="text-success">Saathi</span>
         </span>
       </Link>
-      <Card className="w-full">
-        <CardHeader>
-          <CardTitle className="display-heading text-2xl font-semibold tracking-tight">
+      <Card className="w-full overflow-hidden">
+        <div className="brand-bar ta-strip-thin w-full" />
+        <CardHeader className="pb-4">
+          <CardTitle className="display-heading text-2xl text-foreground">
             {translate(lang, "auth.welcome")}
           </CardTitle>
           <p className="text-sm text-muted-foreground">

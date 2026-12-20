@@ -1,7 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { Check, Copy, Plus, RotateCcw, Trash2, Trophy } from "lucide-react";
+import {
+  Check,
+  Copy,
+  MessageCircle,
+  Plus,
+  RotateCcw,
+  Sparkles,
+  Trash2,
+  Trophy,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -30,6 +39,7 @@ import {
 import { formatPKR } from "@/lib/utils";
 
 const STORAGE_KEY = "shiftsaathi:true-cost:v1";
+const LAST_ESTIMATE_KEY = "shiftsaathi:last-estimate";
 
 function encodeHomes(homes: HomeOption[]): string {
   try {
@@ -68,12 +78,26 @@ function decodeHomes(hash: string): HomeOption[] | null {
 
 export function TrueCostTool() {
   const { lang } = useLanguage();
+  const isUr = lang === "ur";
   const s = TRUE_COST_STRINGS[lang];
   const [homes, setHomes] = React.useState<HomeOption[]>(DEFAULT_HOMES);
+  const [lastEstimateTotal, setLastEstimateTotal] = React.useState<number | null>(null);
   const [hydrated, setHydrated] = React.useState(false);
   const [copied, setCopied] = React.useState(false);
 
   React.useEffect(() => {
+    try {
+      const estRaw = window.localStorage.getItem(LAST_ESTIMATE_KEY);
+      if (estRaw) {
+        const parsedEst = JSON.parse(estRaw) as { total?: number };
+        if (typeof parsedEst.total === "number" && parsedEst.total > 0) {
+          setLastEstimateTotal(Math.round(parsedEst.total));
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     const fromHash = decodeHomes(window.location.hash);
     if (fromHash) {
       setHomes(fromHash);
@@ -105,8 +129,40 @@ export function TrueCostTool() {
 
   const comparison = React.useMemo(() => compareHomes(homes), [homes]);
 
+  const maxMonthly = React.useMemo(
+    () => Math.max(1, ...comparison.results.map((r) => r.monthlyRecurring)),
+    [comparison.results]
+  );
+  const maxTwelveMonth = React.useMemo(
+    () => Math.max(1, ...comparison.results.map((r) => r.twelveMonthTotal)),
+    [comparison.results]
+  );
+
+  const shareText = React.useMemo(() => {
+    const lines = comparison.results.map(
+      (r) =>
+        `• ${r.home.label}: ${formatPKR(r.realMonthlyCost)}/${isUr ? "ماہ" : "mo"} | ${
+          isUr ? "شروع میں" : "Upfront"
+        }: ${formatPKR(r.upfrontCash)} | ${isUr ? "۱۲ ماہ" : "12 mo"}: ${formatPKR(r.twelveMonthTotal)}`
+    );
+    const header = isUr
+      ? `*گھر کی اصل لاگت (ShiftSaathi)*\nفاتح: ${comparison.winner.home.label}`
+      : `*ShiftSaathi — True Cost of a Home*\nWinner: ${comparison.winner.home.label}`;
+    return [header, "", ...lines, "", comparison.explanation[lang]].join("\n");
+  }, [comparison, isUr, lang]);
+
   function updateHome<K extends keyof HomeOption>(id: string, key: K, value: HomeOption[K]) {
     setHomes((prev) => prev.map((h) => (h.id === id ? { ...h, [key]: value } : h)));
+  }
+
+  function applyLastEstimate(id: string) {
+    if (!lastEstimateTotal) return;
+    updateHome(id, "moveCost", lastEstimateTotal);
+    toast.success(
+      isUr
+        ? `آخری اندازہ (${formatPKR(lastEstimateTotal)}) شامل ہو گیا`
+        : `Applied your latest move estimate (${formatPKR(lastEstimateTotal)})`
+    );
   }
 
   function addHome() {
@@ -117,7 +173,7 @@ export function TrueCostTool() {
       {
         ...DEFAULT_HOMES[0],
         id: `home-${Date.now()}`,
-        label: lang === "ur" ? `گھر ${nextLetter}` : `Home ${nextLetter}`,
+        label: isUr ? `گھر ${nextLetter}` : `Home ${nextLetter}`,
         rent: 50000,
         commuteKmOneWay: 10,
       },
@@ -144,7 +200,7 @@ export function TrueCostTool() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-accent/40 bg-accent/10 px-4 py-3 text-xs text-foreground">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary/70 px-4 py-3 text-xs text-foreground">
         <p>{s.illustrative}</p>
         <div className="flex flex-wrap gap-2">
           {homes.length < 3 && (
@@ -153,6 +209,16 @@ export function TrueCostTool() {
               {s.addHome}
             </Button>
           )}
+          <Button asChild size="sm" variant="outline">
+            <a
+              href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <MessageCircle className="h-4 w-4" />
+              {isUr ? "وہاٹس ایپ" : "WhatsApp"}
+            </a>
+          </Button>
           <Button type="button" size="sm" variant="outline" onClick={copyShareLink}>
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             {s.shareLink}
@@ -169,13 +235,13 @@ export function TrueCostTool() {
         </div>
       </div>
 
-      {/* Winner Summary */}
+      {/* Winner Summary + Visual Stacked Cost Breakdown */}
       <Card className="overflow-hidden shadow-soft-lg">
         <div className="ta-strip ta-strip-thin w-full" />
         <CardHeader className="pb-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="display-heading flex items-center gap-2 text-2xl">
-              <Trophy className="h-5 w-5 text-accent-foreground" />
+              <Trophy className="h-5 w-5 text-warning" />
               {s.summaryTitle}
             </CardTitle>
             <Badge variant="accent">
@@ -183,8 +249,98 @@ export function TrueCostTool() {
             </Badge>
           </div>
         </CardHeader>
-        <CardContent className="space-y-3">
+        <CardContent className="space-y-5">
           <p className="text-base leading-relaxed">{comparison.explanation[lang]}</p>
+
+          {/* Visual Stacked Monthly Cost Chart */}
+          <div className="space-y-3 rounded-2xl border bg-muted/30 p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                {isUr ? "ماہانہ اصل لاگت کا بصری موازنہ" : "Monthly cost anatomy (live)"}
+              </p>
+              <div className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-primary" />
+                  {isUr ? "کرایہ" : "Rent"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-success" />
+                  {isUr ? "بلز + مینٹیننس" : "Bills & Maint."}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-warning" />
+                  {isUr ? "بیک اپ" : "Backup"}
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="h-2.5 w-2.5 rounded-sm bg-destructive" />
+                  {isUr ? "آمدورفت" : "Commute"}
+                </span>
+              </div>
+            </div>
+
+            <div className="space-y-3">
+              {comparison.results.map((r) => {
+                const isWinner =
+                  r.home.id === comparison.winner.home.id && homes.length > 1;
+                const totalPct = Math.max(8, (r.monthlyRecurring / maxMonthly) * 100);
+                const denom = Math.max(1, r.monthlyRecurring);
+                const rentPct = (r.home.rent / denom) * 100;
+                const billsPct = ((r.home.maintenance + r.home.utilities) / denom) * 100;
+                const backupPct = (r.home.backupPower / denom) * 100;
+                const commutePct = (r.monthlyCommute / denom) * 100;
+
+                return (
+                  <div key={r.home.id} className="space-y-1">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold">
+                        {r.home.label}{" "}
+                        {isWinner && (
+                          <span className="text-success">
+                            ({isUr ? "سستا ترین" : "Lowest"})
+                          </span>
+                        )}
+                      </span>
+                      <span className="price font-bold">
+                        {formatPKR(r.monthlyRecurring)}/{isUr ? "ماہ" : "mo"} ·{" "}
+                        <span className="font-normal text-muted-foreground">
+                          {isUr ? "۱۲ ماہ:" : "12m:"} {formatPKR(r.twelveMonthTotal)} (
+                          {Math.round((r.twelveMonthTotal / maxTwelveMonth) * 100)}%)
+                        </span>
+                      </span>
+                    </div>
+                    <div className="h-5 w-full overflow-hidden rounded-full bg-secondary">
+                      <div
+                        className="flex h-full overflow-hidden rounded-full transition-all duration-300"
+                        style={{ width: `${totalPct}%` }}
+                      >
+                        <div
+                          className="h-full bg-primary transition-all duration-300"
+                          style={{ width: `${rentPct}%` }}
+                          title={`Rent: ${formatPKR(r.home.rent)}`}
+                        />
+                        <div
+                          className="h-full bg-success transition-all duration-300"
+                          style={{ width: `${billsPct}%` }}
+                          title={`Bills & Maintenance: ${formatPKR(r.home.maintenance + r.home.utilities)}`}
+                        />
+                        <div
+                          className="h-full bg-warning transition-all duration-300"
+                          style={{ width: `${backupPct}%` }}
+                          title={`Backup Power: ${formatPKR(r.home.backupPower)}`}
+                        />
+                        <div
+                          className="h-full bg-destructive transition-all duration-300"
+                          style={{ width: `${commutePct}%` }}
+                          title={`Commute: ${formatPKR(r.monthlyCommute)}`}
+                        />
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+
           <div className="rounded-xl bg-muted/60 p-3 text-sm">
             <p className="font-semibold">{s.whatChangesTitle}</p>
             <p className="mt-1 text-muted-foreground">{comparison.flipNote[lang]}</p>
@@ -207,7 +363,7 @@ export function TrueCostTool() {
           return (
             <Card
               key={result.home.id}
-              className={`flex flex-col shadow-soft ${
+              className={`flex flex-col shadow-soft transition-all duration-200 ${
                 isWinner ? "border-success/60 ring-1 ring-success/40" : ""
               }`}
             >
@@ -311,6 +467,28 @@ export function TrueCostTool() {
                   />
                 </div>
 
+                {/* Live tactile commute slider to watch the winner flip */}
+                <div className="space-y-1">
+                  <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                    <span>{isUr ? "سفر سلائیڈر (ایک طرف)" : "Slide commute to test flip"}</span>
+                    <span className="price font-semibold text-foreground">
+                      {result.home.commuteKmOneWay} km
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={40}
+                    step={1}
+                    value={Math.min(40, Math.max(0, result.home.commuteKmOneWay))}
+                    onChange={(e) =>
+                      updateHome(result.home.id, "commuteKmOneWay", Number(e.target.value))
+                    }
+                    aria-label={s.commuteKm}
+                    className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-secondary accent-primary"
+                  />
+                </div>
+
                 <div className="space-y-1.5">
                   <Label className="text-xs">{s.commuteMode}</Label>
                   <Select
@@ -339,11 +517,25 @@ export function TrueCostTool() {
                   </span>
                 </div>
 
-                <NumberField
-                  label={s.moveCost}
-                  value={result.home.moveCost}
-                  onChange={(v) => updateHome(result.home.id, "moveCost", v)}
-                />
+                <div className="space-y-1.5">
+                  <NumberField
+                    label={s.moveCost}
+                    value={result.home.moveCost}
+                    onChange={(v) => updateHome(result.home.id, "moveCost", v)}
+                  />
+                  {lastEstimateTotal && lastEstimateTotal !== result.home.moveCost && (
+                    <button
+                      type="button"
+                      onClick={() => applyLastEstimate(result.home.id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-success/40 bg-accent/15 px-2.5 py-1 text-[11px] font-semibold text-success transition-colors hover:bg-accent/25"
+                    >
+                      <Sparkles className="h-3 w-3" />
+                      {isUr
+                        ? `آخری اندازہ لگائیں (${formatPKR(lastEstimateTotal)})`
+                        : `Use my estimate (${formatPKR(lastEstimateTotal)})`}
+                    </button>
+                  )}
+                </div>
               </CardContent>
             </Card>
           );
