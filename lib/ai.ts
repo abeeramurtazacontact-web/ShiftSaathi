@@ -1,5 +1,5 @@
 import type { CostEstimate, CostFactor, EstimateResult, MoveInput } from "@/types";
-import { estimateCost, buildFallbackPlan } from "@/lib/estimate";
+import { estimateCost, buildFallbackPlan, type EstimateOptions } from "@/lib/estimate";
 import { getGemini, isAIConfigured, GEMINI_MODEL } from "@/lib/gemini";
 
 interface AIPayload {
@@ -171,9 +171,9 @@ function mergeAI(
 
   const estimate: CostEstimate = {
     ...baseline,
-    total: Math.round(total),
-    low: Math.round(total * 0.85),
-    high: Math.round(total * 1.28),
+    total: baseline.basis?.kind === "real_quotes" ? baseline.total : Math.round(total),
+    low: baseline.basis?.kind === "real_quotes" ? baseline.low : Math.round(total * 0.85),
+    high: baseline.basis?.kind === "real_quotes" ? baseline.high : Math.round(total * 1.28),
     breakdown: lines,
     factors,
     summary,
@@ -191,7 +191,7 @@ function mergeAI(
 /** Compute an estimate: Gemini-refined when configured, otherwise the built-in model. */
 export async function computeEstimate(
   input: MoveInput,
-  opts?: { distanceAssumed?: boolean }
+  opts?: EstimateOptions
 ): Promise<EstimateResult> {
   const baseline = estimateCost(input, opts);
   const refined = await refineWithAI(input, baseline);

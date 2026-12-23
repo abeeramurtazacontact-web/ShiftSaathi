@@ -66,6 +66,16 @@ export interface RateLine {
   basis: string;
 }
 
+export interface CostEstimateBasis {
+  kind: "real_quotes" | "rate_card" | "illustrative";
+  label: string;
+  labelUr: string;
+  quoteCount?: number;
+  month?: string;
+  rateCardDate?: string;
+  source?: string;
+}
+
 export interface CostEstimate {
   total: number;
   low: number;
@@ -79,6 +89,8 @@ export interface CostEstimate {
   confidence?: Confidence;
   rateCard?: RateLine[];
   formula?: string;
+  /** honest data provenance shown on every result */
+  basis?: CostEstimateBasis;
 }
 
 export interface PlanSection {

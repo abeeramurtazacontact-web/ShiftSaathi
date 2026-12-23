@@ -8,7 +8,9 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { LanguageProvider } from "@/components/language-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
+import { AnalyticsHook } from "@/components/analytics-hook";
 import { Toaster } from "@/components/ui/sonner";
+import { getPublicConfig } from "@/lib/config";
 import type { Lang } from "@/lib/i18n";
 
 const geistSans = localFont({
@@ -33,26 +35,44 @@ const urdu = Noto_Nastaliq_Urdu({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: "ShiftSaathi — Moving cost estimator & planner for Pakistan",
-  description:
-    "Check what your house move across Pakistan should cost, see if a mover's quote is fair, and get a packing plan — in English or Urdu.",
-  keywords: [
-    "movers and packers Pakistan",
-    "house shifting cost",
-    "move cost estimator",
-    "is my quote fair",
-    "Islamabad",
-    "Karachi",
-    "Lahore",
-  ],
-};
+export function generateMetadata(): Metadata {
+  const publicConfig = getPublicConfig();
+  return {
+    metadataBase: new URL(publicConfig.siteUrl),
+    title: "ShiftSaathi — Moving cost estimator & quote scanner for Pakistan",
+    description:
+      "Check what your house move across Pakistan should cost, scan a WhatsApp mover quote for hidden traps, and contribute anonymous quotes — in English or Urdu.",
+    keywords: [
+      "movers and packers Pakistan",
+      "house shifting cost",
+      "move cost estimator",
+      "is my quote fair",
+      "Islamabad",
+      "Karachi",
+      "Lahore",
+    ],
+    openGraph: {
+      title: "ShiftSaathi — Moving cost estimator & quote scanner for Pakistan",
+      description:
+        "Know what your move should cost before you haggle. Free, no account needed, English & Urdu.",
+      type: "website",
+      siteName: "ShiftSaathi",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: "ShiftSaathi — Moving cost estimator for Pakistan",
+      description:
+        "Instant PKR range, WhatsApp quote scanner, and anonymous community benchmarks.",
+    },
+  };
+}
 
 export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const publicConfig = getPublicConfig();
   const cookieLang = cookies().get("lang")?.value;
   const lang: Lang = cookieLang === "ur" ? "ur" : "en";
 
@@ -78,6 +98,10 @@ export default function RootLayout({
               <SiteFooter />
             </div>
             <Toaster />
+            <AnalyticsHook
+              endpoint={publicConfig.analyticsEndpoint}
+              siteId={publicConfig.analyticsSiteId}
+            />
           </LanguageProvider>
         </ThemeProvider>
       </body>

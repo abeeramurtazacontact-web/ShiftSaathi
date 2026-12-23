@@ -9,47 +9,56 @@ import type {
 } from "@/types";
 import { formatPKR } from "@/lib/utils";
 
+import {
+  buildEstimateBasis,
+  getFallbackRateCard,
+  type QuoteStats,
+  type RateCardRow,
+} from "@/lib/rate-cards";
+
 /** Human-readable formula, surfaced in the "How we calculate this" panel. */
 export const COST_FORMULA =
   "Total = Transport + Packing material + Labour + Loading/unloading + Insurance (optional)";
 
-/** Illustrative rate card — explanatory, NOT live market data. */
+/** Build the human-readable rate card table from an active RateCardRow or default fallback. */
 export function buildRateCard(
   isLocal: boolean,
-  rooms: number
+  rooms: number,
+  card?: RateCardRow | null
 ): RateLine[] {
-  const truck = truckClass(rooms);
+  const c = card ?? getFallbackRateCard("Lahore");
+  const truck = truckClass(rooms, c);
   return [
     {
       key: "transport",
       label: "Transport / Vehicle",
       rate: isLocal
-        ? `Rs 70/km + Rs ${(5000 + 3500 * rooms).toLocaleString("en-PK")} base`
+        ? `Rs ${c.local_per_km_pkr}/km + Rs ${(c.local_base_pkr + c.local_per_room_pkr * rooms).toLocaleString("en-PK")} base`
         : `Rs ${truck.rate}/km (${truck.label})`,
       basis: isLocal ? "Intra-city truck & fuel" : "Intercity freight",
     },
     {
       key: "packing",
       label: "Packing material",
-      rate: "Rs 4,500 per room + Rs 150 per item (min Rs 3,500)",
+      rate: `Rs ${c.packing_per_room_pkr.toLocaleString("en-PK")} per room + Rs ${c.packing_per_item_pkr} per item (min Rs 3,500)`,
       basis: "Cartons, bubble wrap, tape & covers",
     },
     {
       key: "labour",
       label: "Labour (packing crew)",
-      rate: "Rs 3,500 + Rs 2,500 per room",
+      rate: `Rs ${c.labour_base_pkr.toLocaleString("en-PK")} + Rs ${c.labour_per_room_pkr.toLocaleString("en-PK")} per room`,
       basis: "Trained packers & helpers",
     },
     {
       key: "loading",
       label: "Loading & unloading",
-      rate: "Rs 2,500 + Rs 2,000 per room; +Rs 800 per floor without a lift",
+      rate: `Rs ${c.loading_base_pkr.toLocaleString("en-PK")} + Rs ${c.loading_per_room_pkr.toLocaleString("en-PK")} per room; +Rs ${c.floor_charge_pkr.toLocaleString("en-PK")} per floor without a lift`,
       basis: "Carrying in and out",
     },
     {
       key: "insurance",
       label: "Insurance (optional)",
-      rate: "1.5% of declared goods value",
+      rate: `${(c.insurance_rate * 100).toFixed(1).replace(/\.0$/, "")}% of declared goods value`,
       basis: "Transit cover",
     },
   ];
@@ -103,41 +112,69 @@ const ROOM_FACTOR: Record<MoveType, number> = {
   Office: 3,
 };
 
-/** Intercity truck class per size. */
-function truckClass(rooms: number) {
-  if (rooms <= 1) return { label: "14 ft truck (Suzuki)", rate: 85 };
-  if (rooms <= 2) return { label: "16 ft truck (Mazda)", rate: 120 };
-  if (rooms <= 3) return { label: "22 ft truck", rate: 150 };
-  return { label: "26 ft container", rate: 175 };
+/** Intercity truck class per size, anchored to the active rate card's 16 ft rate. */
+function truckClass(rooms: number, card?: RateCardRow | null) {
+  const basePerKm = card?.per_km_pkr ?? 120;
+  const delta = basePerKm - 120;
+  if (rooms <= 1) return { label: "14 ft truck (Suzuki)", rate: Math.max(50, 85 + delta) };
+  if (rooms <= 2) return { label: "16 ft truck (Mazda)", rate: Math.max(70, basePerKm) };
+  if (rooms <= 3) return { label: "22 ft truck", rate: Math.max(90, 150 + delta) };
+  return { label: "26 ft container", rate: Math.max(110, 175 + delta) };
 }
 
 const PEAK_MONTHS = new Set([4, 5, 6, 11]); // May, Jun, Jul, Dec (0-indexed)
 
-/** Deterministic, market-informed cost model (PKR). Always available. */
+export interface EstimateOptions {
+  distanceAssumed?: boolean;
+  rateCard?: RateCardRow | null;
+  rateCardFromDb?: boolean;
+  quoteStats?: QuoteStats | null;
+}
+
+/** Deterministic, rate-card-driven cost model (PKR). Always available. */
 export function estimateCost(
   input: MoveInput,
-  opts?: { distanceAssumed?: boolean }
+  opts?: EstimateOptions
 ): CostEstimate {
   const rooms = ROOM_FACTOR[input.moveType] ?? 2;
   const distance = Math.max(0, input.distanceKm || 0);
   const isLocal = input.fromCity === input.toCity || distance <= 40;
   const itemCount = input.items.reduce((sum, i) => sum + (i.quantity || 1), 0);
+  const card = opts?.rateCard ?? null;
+  const basis = buildEstimateBasis({
+    quoteStats: opts?.quoteStats,
+    rateCard: card,
+    rateCardFromDb: opts?.rateCardFromDb,
+  });
+
+  const localBase = card?.local_base_pkr ?? 5000;
+  const localPerRoom = card?.local_per_room_pkr ?? 3500;
+  const localPerKm = card?.local_per_km_pkr ?? 70;
+  const intercityBase = card?.base_pkr ?? 2500;
+  const packPerRoom = card?.packing_per_room_pkr ?? 4500;
+  const packPerItem = card?.packing_per_item_pkr ?? 150;
+  const labourBase = card?.labour_base_pkr ?? 3500;
+  const labourPerRoom = card?.labour_per_room_pkr ?? 2500;
+  const loadingBase = card?.loading_base_pkr ?? 2500;
+  const loadingPerRoom = card?.loading_per_room_pkr ?? 2000;
+  const floorCharge = card?.floor_charge_pkr ?? 800;
+  const insuranceRate = card?.insurance_rate ?? 0.015;
 
   const lines: BreakdownLine[] = [];
   const factors: CostFactor[] = [];
 
   // ---- Transport ----
-  const truck = truckClass(rooms);
+  const truck = truckClass(rooms, card);
   let transport: number;
   if (isLocal) {
-    transport = 5000 + 3500 * rooms + distance * 70;
+    transport = localBase + localPerRoom * rooms + distance * localPerKm;
     factors.push({
       label: "Local move",
       impact: "decrease",
       note: "Same-city moves avoid long-haul fuel and toll costs.",
     });
   } else {
-    transport = truck.rate * distance + 2500;
+    transport = truck.rate * distance + intercityBase;
     transport = Math.max(transport, 14000);
     factors.push({
       label: `${Math.round(distance)} km intercity haul`,
@@ -163,7 +200,7 @@ export function estimateCost(
   const packingRequested = input.needPacking !== false;
   const packing = !packingRequested
     ? 0
-    : Math.max(3500, rooms * 4500 + itemCount * 150);
+    : Math.max(3500, rooms * packPerRoom + itemCount * packPerItem);
   lines.push({
     key: "packing",
     label: "Packing Material",
@@ -181,7 +218,7 @@ export function estimateCost(
   }
 
   // ---- Labour ----
-  const labour = 3500 + 2500 * rooms;
+  const labour = labourBase + labourPerRoom * rooms;
   lines.push({
     key: "labour",
     label: "Labour (Packing Crew)",
@@ -191,9 +228,9 @@ export function estimateCost(
 
   // ---- Loading / unloading ----
   const floors = Math.max(0, input.floors ?? 0);
-  let loading = 2500 + 2000 * rooms;
+  let loading = loadingBase + loadingPerRoom * rooms;
   if (!input.hasElevator && floors > 0) {
-    loading += floors * 800;
+    loading += floors * floorCharge;
     factors.push({
       label: "Stairs / no lift",
       impact: "increase",
@@ -211,7 +248,7 @@ export function estimateCost(
 
   // ---- Insurance (optional) ----
   const goodsValue = 150000 * rooms + itemCount * 4000;
-  const insurance = input.needInsurance ? goodsValue * 0.015 : 0;
+  const insurance = input.needInsurance ? goodsValue * insuranceRate : 0;
   lines.push({
     key: "insurance",
     label: "Insurance (optional)",
@@ -238,16 +275,34 @@ export function estimateCost(
     });
   }
 
-  const total = lines.reduce((s, l) => s + l.amount, 0);
-  const low = Math.round(total * 0.85);
-  const high = Math.round(total * 1.28);
+  let total = Math.round(lines.reduce((s, l) => s + l.amount, 0));
+  let low = Math.round(total * 0.85);
+  let high = Math.round(total * 1.28);
+
+  // When >= 5 approved real quotes exist for this corridor & size, ground the range in real data.
+  if (
+    basis.kind === "real_quotes" &&
+    opts?.quoteStats &&
+    typeof opts.quoteStats.p25 === "number" &&
+    typeof opts.quoteStats.p75 === "number" &&
+    typeof opts.quoteStats.median === "number"
+  ) {
+    total = Math.round(opts.quoteStats.median);
+    low = Math.round(opts.quoteStats.p25);
+    high = Math.round(opts.quoteStats.p75);
+    factors.unshift({
+      label: basis.label,
+      impact: "neutral",
+      note: "Range reflects the trimmed 25th–75th percentile of approved community quotes for this route and home size.",
+    });
+  }
 
   const summary = isLocal
     ? `A ${input.moveType.toLowerCase()} move within ${input.fromCity} covering ~${distance} km. Expect around ${formatPKR(total)}, with a realistic range of ${formatPKR(low)} – ${formatPKR(high)}.`
     : `A ${input.moveType.toLowerCase()} intercity move from ${input.fromCity} to ${input.toCity} (~${distance} km). Expect around ${formatPKR(total)}, ranging ${formatPKR(low)} – ${formatPKR(high)} depending on vehicle, season and access.`;
 
   return {
-    total: Math.round(total),
+    total,
     low,
     high,
     currency: "PKR",
@@ -259,8 +314,9 @@ export function estimateCost(
       { ...input, distanceKm: distance },
       { distanceAssumed: opts?.distanceAssumed }
     ),
-    rateCard: buildRateCard(isLocal, rooms),
+    rateCard: buildRateCard(isLocal, rooms, card),
     formula: COST_FORMULA,
+    basis,
   };
 }
 

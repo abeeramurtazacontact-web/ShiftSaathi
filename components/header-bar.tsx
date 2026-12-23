@@ -5,7 +5,6 @@ import { ChevronDown, Truck } from "lucide-react";
 
 import { LanguageToggle } from "@/components/language-toggle";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { UserNav } from "@/components/user-nav";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -24,8 +23,9 @@ const TOOL_LINKS = [
   { href: "/run-sheet", key: "nav.runSheet" as const },
 ];
 
-export function HeaderBar({ email }: { email: string | null }) {
-  const { t } = useLanguage();
+export function HeaderBar() {
+  const { t, lang } = useLanguage();
+  const isUr = lang === "ur";
 
   return (
     <header className="no-print sticky top-0 z-40 w-full border-b border-border bg-card/90 backdrop-blur supports-[backdrop-filter]:bg-card/80">
@@ -44,26 +44,32 @@ export function HeaderBar({ email }: { email: string | null }) {
 
         <nav className="hidden items-center gap-1 text-sm font-semibold text-muted-foreground md:flex">
           <Link
-            href="/#features"
-            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            {t("nav.features")}
-          </Link>
-          <Link
-            href="/#how"
-            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
-          >
-            {t("nav.how")}
-          </Link>
-          <Link
             href="/estimate"
             className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
           >
             {t("nav.estimate")}
           </Link>
+          <Link
+            href="/cost"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            {isUr ? "روٹس" : "Routes"}
+          </Link>
+          <Link
+            href="/share-quote"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            {isUr ? "کوٹ شیئر کریں" : "Share quote"}
+          </Link>
+          <Link
+            href="/for-movers"
+            className="whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground"
+          >
+            {isUr ? "موورز کے لیے" : "For movers"}
+          </Link>
           <DropdownMenu>
             <DropdownMenuTrigger className="inline-flex items-center gap-1 whitespace-nowrap rounded-lg px-3 py-2 transition-colors hover:bg-secondary hover:text-foreground focus:outline-none">
-              {t("nav.tools")}
+              {isUr ? "مزید ٹولز" : "More tools"}
               <ChevronDown className="h-3.5 w-3.5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="w-52">
@@ -82,14 +88,29 @@ export function HeaderBar({ email }: { email: string | null }) {
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="sm" className="px-2.5 md:hidden">
-                {t("nav.tools")}
+                {isUr ? "مینیو" : "Tools"}
                 <ChevronDown className="h-3.5 w-3.5" />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuContent align="end" className="w-56">
               <DropdownMenuItem asChild>
                 <Link href="/estimate" className="cursor-pointer font-semibold">
                   {t("nav.estimate")}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/cost" className="cursor-pointer font-medium">
+                  {isUr ? "روٹس" : "Routes"}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/share-quote" className="cursor-pointer font-medium">
+                  {isUr ? "کوٹ شیئر کریں" : "Share quote"}
+                </Link>
+              </DropdownMenuItem>
+              <DropdownMenuItem asChild>
+                <Link href="/for-movers" className="cursor-pointer font-medium">
+                  {isUr ? "موورز کے لیے" : "For movers"}
                 </Link>
               </DropdownMenuItem>
               {TOOL_LINKS.map((item) => (
@@ -103,18 +124,14 @@ export function HeaderBar({ email }: { email: string | null }) {
           </DropdownMenu>
           <LanguageToggle />
           <ThemeToggle />
-          {email ? (
-            <UserNav email={email} />
-          ) : (
-            <Button
-              asChild
-              variant="accent"
-              size="sm"
-              className="hidden sm:inline-flex"
-            >
-              <Link href="/estimate">{t("nav.estimateCta")}</Link>
-            </Button>
-          )}
+          <Button
+            asChild
+            variant="accent"
+            size="sm"
+            className="hidden sm:inline-flex"
+          >
+            <Link href="/estimate">{t("nav.estimateCta")}</Link>
+          </Button>
         </div>
       </div>
     </header>

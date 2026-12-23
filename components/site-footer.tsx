@@ -6,7 +6,8 @@ import { Truck } from "lucide-react";
 import { useLanguage } from "@/components/language-provider";
 
 export function SiteFooter() {
-  const { t } = useLanguage();
+  const { t, lang } = useLanguage();
+  const isUr = lang === "ur";
 
   return (
     <footer className="no-print border-t border-border bg-card">
@@ -28,6 +29,12 @@ export function SiteFooter() {
           <Link href="/estimate" className="font-medium transition-colors hover:text-foreground">
             {t("nav.estimate")}
           </Link>
+          <Link href="/cost" className="font-medium transition-colors hover:text-foreground">
+            {isUr ? "روٹس" : "Routes"}
+          </Link>
+          <Link href="/share-quote" className="font-medium transition-colors hover:text-foreground">
+            {isUr ? "اپنی قیمت شیئر کریں" : "Share what you paid"}
+          </Link>
           <Link href="/true-cost" className="font-medium transition-colors hover:text-foreground">
             {t("nav.trueCost")}
           </Link>
@@ -46,11 +53,14 @@ export function SiteFooter() {
           <Link href="/run-sheet" className="font-medium transition-colors hover:text-foreground">
             {t("nav.runSheet")}
           </Link>
-          <Link href="/dashboard" className="font-medium transition-colors hover:text-foreground">
-            {t("nav.dashboard")}
+          <Link href="/for-movers" className="font-medium transition-colors hover:text-foreground">
+            {isUr ? "موورز کے لیے" : "For movers"}
           </Link>
-          <Link href="/login" className="font-medium transition-colors hover:text-foreground">
-            {t("nav.login")}
+          <Link href="/privacy" className="font-medium transition-colors hover:text-foreground">
+            {isUr ? "پرائیویسی" : "Privacy"}
+          </Link>
+          <Link href="/terms" className="font-medium transition-colors hover:text-foreground">
+            {isUr ? "شرائط" : "Terms"}
           </Link>
         </div>
       </div>

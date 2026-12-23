@@ -1,70 +1,47 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 
 import { computeEstimate } from "@/lib/ai";
 import { CITY_NAMES, estimateDistanceKm } from "@/lib/cities";
+import { fetchActiveRateCard, fetchQuoteStats } from "@/lib/data";
+import { logger } from "@/lib/logger";
 import { parseMoveText } from "@/lib/parse";
 import { MOVE_TYPES, type MoveInput, type MoveItem, type MoveType } from "@/types";
 
 export const runtime = "nodejs";
 
-/** Hard caps so a hostile or accidental huge payload can't hurt us. */
-const MAX_DESCRIPTION = 800;
-const MAX_CITY = 60;
-const MAX_ITEMS = 40;
-const MAX_ITEM_NAME = 60;
-const MAX_QTY = 99;
+const itemSchema = z.object({
+  id: z.string().max(80).optional(),
+  name: z.string().trim().min(1).max(60),
+  category: z.string().trim().max(60).optional(),
+  quantity: z.coerce.number().int().min(1).max(99).default(1),
+});
 
-interface PlanBody {
-  description?: unknown;
-  input?: unknown;
-}
+const structuredInputSchema = z.object({
+  fromCity: z.string().trim().max(60),
+  toCity: z.string().trim().max(60),
+  moveType: z.enum(MOVE_TYPES as [MoveType, ...MoveType[]]).optional(),
+  items: z.array(itemSchema).max(40).optional(),
+  moveDate: z.string().trim().max(20).optional(),
+  distanceKm: z.coerce.number().finite().min(0).max(5000).optional(),
+  floors: z.coerce.number().int().min(0).max(30).optional(),
+  hasElevator: z.boolean().optional(),
+  needPacking: z.boolean().optional(),
+  needInsurance: z.boolean().optional(),
+  notes: z.string().trim().max(800).optional(),
+});
 
-function clampInt(value: unknown, min: number, max: number, fallback: number) {
-  const n = typeof value === "number" ? value : Number(value);
-  if (!Number.isFinite(n)) return fallback;
-  return Math.min(max, Math.max(min, Math.round(n)));
-}
+const planBodySchema = z.object({
+  description: z.string().trim().max(800).optional(),
+  input: structuredInputSchema.optional(),
+});
 
-function capString(value: unknown, max: number): string {
-  return typeof value === "string" ? value.trim().slice(0, max) : "";
-}
-
-function isMoveType(value: unknown): value is MoveType {
-  return typeof value === "string" && (MOVE_TYPES as string[]).includes(value);
-}
-
-function sanitiseItems(items: unknown): MoveItem[] {
-  if (!Array.isArray(items)) return [];
-  return items
-    .slice(0, MAX_ITEMS)
-    .map((raw): MoveItem | null => {
-      if (!raw || typeof raw !== "object") return null;
-      const r = raw as Record<string, unknown>;
-      const name = capString(r.name, MAX_ITEM_NAME);
-      if (!name) return null;
-      return {
-        id: name,
-        name,
-        category: capString(r.category, MAX_ITEM_NAME) || "Custom",
-        quantity: clampInt(r.quantity, 1, MAX_QTY, 1),
-      };
-    })
-    .filter((i): i is MoveItem => i !== null);
-}
-
-function cityOrEmpty(value: unknown): string {
-  const name = capString(value, MAX_CITY);
-  return CITY_NAMES.includes(name) ? name : "";
-}
-
-/** Build a best-effort MoveInput from a free-text description. */
-function inputFromDescription(description: string): {
-  input: Omit<MoveInput, "distanceKm"> & { distanceKm: number };
-  fromDescription: boolean;
-} {
+function inputFromDescription(description: string): MoveInput {
   const parsed = parseMoveText(description);
-  const from = parsed.fromCity && CITY_NAMES.includes(parsed.fromCity) ? parsed.fromCity : "";
-  const to = parsed.toCity && CITY_NAMES.includes(parsed.toCity) ? parsed.toCity : "";
+  const from =
+    parsed.fromCity && CITY_NAMES.includes(parsed.fromCity) ? parsed.fromCity : "";
+  const to =
+    parsed.toCity && CITY_NAMES.includes(parsed.toCity) ? parsed.toCity : "";
   const items: MoveItem[] = parsed.itemNames.map((name) => ({
     id: name,
     name,
@@ -72,27 +49,24 @@ function inputFromDescription(description: string): {
     quantity: 1,
   }));
   return {
-    fromDescription: true,
-    input: {
-      fromCity: from,
-      toCity: to,
-      moveType: parsed.moveType ?? "2 Bedroom",
-      items,
-      moveDate: "",
-      distanceKm: from && to ? estimateDistanceKm(from, to) : 0,
-      floors: parsed.floors ?? 0,
-      hasElevator: parsed.hasElevator ?? false,
-      needPacking: parsed.needPacking ?? true,
-      needInsurance: parsed.needInsurance ?? false,
-      notes: description,
-    },
+    fromCity: from,
+    toCity: to,
+    moveType: parsed.moveType ?? "2 Bedroom",
+    items,
+    moveDate: "",
+    distanceKm: from && to ? estimateDistanceKm(from, to) : 0,
+    floors: parsed.floors ?? 0,
+    hasElevator: parsed.hasElevator ?? false,
+    needPacking: parsed.needPacking ?? true,
+    needInsurance: parsed.needInsurance ?? false,
+    notes: description,
   };
 }
 
 export async function POST(request: Request) {
-  let body: PlanBody;
+  let rawJson: unknown;
   try {
-    body = (await request.json()) as PlanBody;
+    rawJson = await request.json();
   } catch {
     return NextResponse.json(
       { ok: false, error: "We couldn't read that request. Please try again." },
@@ -100,11 +74,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const description = capString(body.description, MAX_DESCRIPTION);
-  const hasStructured =
-    body.input && typeof body.input === "object" && !Array.isArray(body.input);
+  const parsedBody = planBodySchema.safeParse(rawJson);
+  if (!parsedBody.success) {
+    return NextResponse.json(
+      { ok: false, error: "Please check your move details and try again." },
+      { status: 400 }
+    );
+  }
 
-  if (!description && !hasStructured) {
+  const description = parsedBody.data.description ?? "";
+  const structured = parsedBody.data.input;
+
+  if (!description && !structured) {
     return NextResponse.json(
       { ok: false, error: "Add a short description of your move to continue." },
       { status: 400 }
@@ -114,37 +95,40 @@ export async function POST(request: Request) {
   let input: MoveInput;
   let distanceAssumed = false;
 
-  if (hasStructured) {
-    const raw = body.input as Record<string, unknown>;
-    const fromCity = cityOrEmpty(raw.fromCity);
-    const toCity = cityOrEmpty(raw.toCity);
+  if (structured) {
+    const fromCity = CITY_NAMES.includes(structured.fromCity) ? structured.fromCity : "";
+    const toCity = CITY_NAMES.includes(structured.toCity) ? structured.toCity : "";
     if (!fromCity || !toCity) {
       return NextResponse.json(
         { ok: false, error: "Please choose both cities." },
         { status: 400 }
       );
     }
-    const statedDistance = clampInt(raw.distanceKm, 0, 5000, 0);
+    const statedDistance = Math.round(structured.distanceKm ?? 0);
     distanceAssumed = statedDistance <= 0;
     input = {
       fromCity,
       toCity,
-      moveType: isMoveType(raw.moveType) ? raw.moveType : "2 Bedroom",
-      items: sanitiseItems(raw.items),
-      moveDate: capString(raw.moveDate, 20),
-      distanceKm: statedDistance > 0 ? statedDistance : estimateDistanceKm(fromCity, toCity),
-      floors: clampInt(raw.floors, 0, 30, 0),
-      hasElevator: Boolean(raw.hasElevator),
-      needPacking: raw.needPacking !== false,
-      needInsurance: Boolean(raw.needInsurance),
-      notes: capString(raw.notes, MAX_DESCRIPTION),
+      moveType: structured.moveType ?? "2 Bedroom",
+      items: (structured.items ?? []).map((i) => ({
+        id: i.id || i.name,
+        name: i.name,
+        category: i.category || "Custom",
+        quantity: i.quantity,
+      })),
+      moveDate: structured.moveDate ?? "",
+      distanceKm:
+        statedDistance > 0 ? statedDistance : estimateDistanceKm(fromCity, toCity),
+      floors: structured.floors ?? 0,
+      hasElevator: Boolean(structured.hasElevator),
+      needPacking: structured.needPacking !== false,
+      needInsurance: Boolean(structured.needInsurance),
+      notes: structured.notes ?? "",
     };
   } else {
-    const built = inputFromDescription(description);
-    input = built.input;
+    input = inputFromDescription(description);
     distanceAssumed = true;
     if (!input.fromCity || !input.toCity) {
-      // Not enough to estimate yet — tell the client to ask for the route.
       return NextResponse.json(
         {
           ok: false,
@@ -157,10 +141,32 @@ export async function POST(request: Request) {
   }
 
   try {
-    const data = await computeEstimate(input, { distanceAssumed });
+    const [{ card, fromDb }, quoteStats] = await Promise.all([
+      fetchActiveRateCard(input.fromCity),
+      fetchQuoteStats(input.fromCity, input.toCity, input.moveType),
+    ]);
+
+    const data = await computeEstimate(input, {
+      distanceAssumed,
+      rateCard: card,
+      rateCardFromDb: fromDb,
+      quoteStats,
+    });
+
+    logger.info("api.plan.computed", {
+      fromCity: input.fromCity,
+      toCity: input.toCity,
+      moveType: input.moveType,
+      basis: data.estimate.basis?.kind ?? "illustrative",
+      source: data.estimate.source,
+    });
+
     return NextResponse.json({ ok: true, data });
-  } catch (error) {
-    console.error("[api/plan] estimation failed:", error);
+  } catch {
+    logger.error("api.plan.failed", {
+      fromCity: input.fromCity,
+      toCity: input.toCity,
+    });
     return NextResponse.json(
       { ok: false, error: "Could not build a plan just now. Please try again." },
       { status: 500 }

@@ -1,244 +1,145 @@
 # ShiftSaathi
 
-**Know what your move should cost — before you haggle.**
+**Know what your move in Pakistan should cost — before you haggle.**
 
-ShiftSaathi is a moving-cost estimator and planner for Pakistan. You describe your
-move (in English, Urdu or Roman Urdu), get a **low-to-high PKR range** with a line
-by line breakdown, a confidence label, a personalised moving plan, and a
-**"Is this quote fair?"** checker you can hold up against whatever a mover quotes you.
-
-Landing → describe or fill the form → estimate → check a quote → save / share / print.
+ShiftSaathi is a bilingual (English + Urdu RTL) house-shifting cost estimator, WhatsApp quote forensic scanner, and anonymous real-quote benchmark built for Pakistani households. Every public tool works with **no account, name, or phone required**.
 
 ---
 
-## The problem
+## The Problem
 
-Moving prices in Pakistan are a guess. There is no published rate card, so every
-quote is a verbal number that swings with who you are and how urgently you need to
-move. Because families, students and renters have no anchor, the default is to
-haggle — and people who are moving out of town, are in a hurry, or simply do not
-know the going rate get overcharged.
+Moving prices across Pakistan rarely come with a published rate card. Quotes arrive verbally over phone or WhatsApp with vague clauses ("approx", "diesel extra", "50% advance"), leaving families, students, and renters without a price anchor.
 
-ShiftSaathi gives you the anchor first: an honest range, the reasoning behind it,
-and the exact questions to ask a mover so the conversation starts from facts.
+ShiftSaathi solves this in two steps:
+1. Give households an instant, honest PKR range and red-flag scanner **before** they negotiate.
+2. Crowdsource anonymous, moderated quotes so corridors graduate from clearly labeled **Illustrative** baselines to **real trimmed ranges (`>= 5` approved quotes)**.
 
-It is built for **families, students and renters across Pakistan** — the people who
-move most often and negotiate least.
+## Architecture
 
-## What it does
+```mermaid
+flowchart TD
+  U[Browser — Public User\nNo account required] --> P[Next.js App Router\n/, /estimate, /cost/slug, /share-quote, /for-movers]
+  A[Browser — Admin] --> AD[/admin\nSupabase Auth + admins allowlist]
 
-- **Describe your move in plain language** — English, Urdu or Roman Urdu. The
-  rule-based parser pulls out cities, distance, size, items, floors, lift and packing.
-- **Structured 4-step form** — route (30+ Pakistani cities), move type, item
-  inventory, date, distance, floors, packing and insurance.
-- **A range, never a single number** — a low and a high in PKR, the most-likely
-  figure, and a breakdown: transport, packing material, labour, loading/unloading
-  and optional insurance.
-- **Confidence label** — high / medium / low, plus exactly what is missing that
-  would tighten the range.
-- **"Is this quote fair?" checker** — type the number a mover gave you and get a
-  verdict (fair / low / high), a range bar that shows where the quote sits, and
-  three negotiation questions.
-- **Personalised plan** — a checklist from 30 days out to after the move, with
-  packing tips for Pakistani households.
-- **Save, share, print** — save estimates to a dashboard, share a summary on
-  WhatsApp, copy it, or download a PDF.
-- **Urdu mode** — full right-to-left layout with a Nastaliq font.
-- **Works with no AI key** — the estimate engine is deterministic and always
-  available; AI only adds narration on top.
+  P --> API[Route Handlers\n/api/plan, /api/quotes, /api/mover-applications, /api/leads, /health]
+  AD --> AAPI[Admin API Routes\n/api/admin/quotes, rate-cards, applications]
 
-## How the estimate works
+  API --> VAL[Zod Validation + Honeypot\nHashed-IP Rate Limit + Optional Turnstile]
+  VAL --> LIB[Pure Domain Layer in lib/\nestimate, rate-cards, quote-forensic, route-slugs]
+  VAL --> DAL[Thin Data Access Layer\nlib/data/index.ts]
+  AAPI --> DAL
 
-1. **Deterministic cost model** ([`lib/estimate.ts`](lib/estimate.ts)) — the single
-   source of truth. It computes a baseline from distance, move size, item count,
-   floors & lift, packing, insurance and season:
+  DAL --> SB[(Supabase PostgreSQL + RLS)]
+  DAL -. Fallback when offline .-> FB[data/rate-cards.fallback.json]
+  API -. Optional narration .-> GEM[Gemini API via @google/genai]
 
-   ```
-   Total = Transport + Packing material + Labour + Loading/unloading + Insurance (optional)
-   ```
+  SB --> RPC[SECURITY DEFINER RPC\nquote_stats & route_quote_counts\nIQR outlier trim, >= 5 threshold]
+```
 
-   The low and high come from a fixed spread around that total. Because the model
-   is pure arithmetic, it always runs — with or without a network, with or without
-   an API key.
-2. **Optional AI narration** — if `GEMINI_API_KEY` is set, the model's numbers are
-   sent to Google Gemini (`@google/genai`), which writes a short summary. **The numbers
-   themselves are clamped to ±40% of each baseline line, so the AI can never invent a price.**
-3. **Rate card and formula** — the results page has a "How we calculate this" tab
-   with the formula and the **illustrative** rate card used by the model.
+## Core Features
 
-### The AI fallback
+- **Move Cost Estimator (`/estimate`)** — deterministic PKR range + breakdown, backed by active DB `rate_cards` with bundled JSON fallback. Every result labels its exact basis: `Based on N real quotes (month)`, `Rate card dated YYYY-MM-DD`, or `Illustrative`.
+- **WhatsApp Quote Forensic Scanner (`/quote-coach` & home hero)** — scans English, Urdu, and Roman Urdu quotes for trap phrases, computes an illustrative Shadow Bill, and generates copy-ready counter-offers.
+- **Share What You Paid (`/share-quote`)** — 30-second anonymous quote submission (no name/phone), returning instant comparison against the current range.
+- **Programmatic Route Guides (`/cost/[from]-to-[to]`)** — shows real p25–p75 range, median, sample size, and FAQ when `>= 5` approved quotes exist; shows an honest `"Not enough data yet"` notice and sets `noindex` when `< 5`.
+- **Admin Moderation Console (`/admin`)** — protected by Supabase Auth + `public.admins` RLS allowlist to approve/reject quotes (with outlier flags), publish active rate cards, and review mover pilot applications.
+- **Mover Pilot (`/for-movers`)** — honest early-pilot onboarding with zero fake logos/numbers, plus consent-gated route alerts (`/api/leads`).
+- **More Tools (local-only, no account):** True Cost (`/true-cost`), Room-by-Room Inventory (`/inventory`), Roommate Lab (`/roommates`, stores nothing), Home Hunt (`/home-hunt`), and Move Day Run Sheet (`/run-sheet`).
 
-The AI is never on the critical path.
+## Data Model
 
-- If `GEMINI_API_KEY` is **not set**, the app serves the deterministic estimate and
-  a template plan, no error, no blank screen.
-- If the AI call **fails, times out or returns garbage**, the same fallback runs.
-- When AI is offline the results page shows a small, visible note saying the
-  estimate came from the built-in model.
+See [`docs/data-model.md`](docs/data-model.md) for full column specs, constraints, and indexes. Migrations in [`supabase/migrations/`](supabase/migrations/) are ordered and idempotent:
 
-> The rate card shown in the app is **illustrative** — a transparent, editable set
-> of assumptions that mirrors typical market structure. It is **not** live market
-> data and is never presented as such.
+1. `0001_initial_moves.sql` — `moves` table + owner RLS + `set_updated_at()` trigger
+2. `0002_rate_cards_quotes_admins.sql` — `admins`, `is_admin()`, `rate_cards`, `quotes`, `mover_applications` + strict RLS
+3. `0003_quote_stats_rpc.sql` — `SECURITY DEFINER` `quote_stats()` (IQR outlier trim, `count >= 5`) & `route_quote_counts()`
+4. `0004_leads.sql` — consent-gated `leads` table with `leads_no_pii_without_consent` `CHECK` constraint
+5. _(Optional local/dev only)_ `supabase/seed.sql` — clearly labeled `ILLUSTRATIVE_SEED` rate cards
 
-## Whole-move tools (no login required)
+## Security & Privacy Model
 
-- **True Cost of a Home (`/true-cost`)** — compare up to 3 homes using rent, refundable deposit, advance months, maintenance, gas/electricity, backup power, commute distance & mode, and one-time move cost. Shows real monthly cost, upfront cash, 12-month total, plain-words winner, and what would flip the ranking.
-- **Mover Quote Coach & Forensic Scanner (`/quote-coach`)** — paste any messy English, Urdu, or Roman Urdu WhatsApp mover quote to highlight trap phrases, calculate the illustrative **Shadow Bill**, copy 3-language counter-offers, compare up to 3 quotes side by side, and generate a one-tap WhatsApp quote request.
-- **Move Journey Strip** — live cross-tool progress bar saved locally on your device connecting Home Hunt, True Cost, Estimate, Quote Scan, Inventory, and Run Sheet.
-- **Room-by-Room Inventory (`/inventory`)** — track common Pakistani household items by room with fragile and dismantling toggles, suggested box count, fragile list, a clean 1-page printable handover sheet with condition column and signature lines, and one-click prefill to `/estimate` via the URL hash.
-- **Roommate Lab (`/roommates`)** — pass-the-phone 10-question living-style quiz for 2 to 4 roommates (color/nickname only, zero stored data), compatibility matrix, top 3 friction points with compromises, auto-built printable/WhatsApp House Agreement, and a safety checklist.
-- **Home Hunt Brief (`/home-hunt`)** — generate ready Google search links in English and Roman Urdu, copy-ready broker WhatsApp messages, a 7-point visit checklist, and a locally saved shortlist.
-- **Move Day Run Sheet (`/run-sheet`)** — hour-by-hour moving day timeline with countdown, checkboxes, WhatsApp sharing, and 1-page printing.
+- **Zero raw PII by default:** public tools need no account; `quotes` stores no name, phone, or email; `leads` rejects contact info at the database level unless `consent = true`.
+- **Hashed IPs only:** server-side rate limiting uses SHA-256 with `IP_HASH_SALT` and immediately discards raw IPs.
+- **Anti-spam:** Zod server validation, hidden honeypot field on all public write routes, and optional Cloudflare Turnstile verification via env vars.
+- **Strict RLS:** anonymous users can insert `quotes` (`status = 'pending'`) and `mover_applications`, but only `public.admins` can `SELECT` raw rows.
+- **PII-free logging:** `lib/logger.ts` automatically redacts contact fields, notes, IPs, and tokens.
+- **Security headers:** `Content-Security-Policy`, `Referrer-Policy`, `X-Content-Type-Options`, and `Permissions-Policy` in `next.config.mjs`. (See [`docs/adr/0005-security-headers-and-ci.md`](docs/adr/0005-security-headers-and-ci.md) for production `frame-ancestors` tightening.)
+- **Legal pages:** plain-language `/privacy` and `/terms` in English and Urdu.
 
-### Privacy model
+## Metrics (Placeholders — No Invented Numbers)
 
-All five tools above work **without any account or database**:
-- `true-cost`, `quote-coach`, `inventory`, `home-hunt`, and `run-sheet` save only in your browser's `localStorage` (wrapped in `try/catch`) or in the URL hash when sharing.
-- `roommates` stores **nothing** at all — neither in `localStorage` nor in the URL.
-- No listings are scraped, no user text is rendered as HTML, and nothing is legal or financial advice.
+- Active monthly users: `[N users]`
+- Approved community quotes: `[Q quotes]`
+- Indexed routes (`>= 5` quotes): `[R corridors]`
+- Pilot mover partners: `[M movers]`
 
-## Tech stack
-
-| Layer      | Choice                                                |
-| ---------- | ----------------------------------------------------- |
-| Frontend   | Next.js 14 (App Router) + TypeScript (strict)         |
-| Styling    | Tailwind CSS + shadcn/ui + lucide-react               |
-| Backend    | Next.js Server Actions + Route Handlers (`/api/plan`) |
-| Database   | Supabase (PostgreSQL) with Row Level Security         |
-| Auth       | Supabase Auth (Email + Google OAuth)                  |
-| AI         | Google Gemini (`@google/genai`, `gemini-helium`) with fallback |
-| Tests      | Vitest                                                |
-| Deploy     | Vercel                                                |
-
-## Getting started
-
-### 1. Prerequisites
-
-- Node.js 18.17+ (Node 20+ recommended)
-- A [Supabase](https://supabase.com) project
-- _(Optional)_ A [Google Gemini](https://ai.google.dev) API key
-
-### 2. Install
+## How to Run Locally
 
 ```bash
 npm install
-```
-
-### 3. Environment variables
-
-```bash
 cp .env.example .env.local
-```
-
-| Variable                        | Required | Description                                                  |
-| ------------------------------- | -------- | ------------------------------------------------------------ |
-| `NEXT_PUBLIC_SUPABASE_URL`      | Yes      | Your Supabase project URL                                    |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | Yes | Your Supabase anon/publishable key |
-| `GEMINI_API_KEY`                | No       | Enables Gemini narration. **Server-side only.** Without it, the built-in model runs |
-| `GEMINI_MODEL`                  | No       | Defaults to `gemini-helium`                                  |
-| `NEXT_PUBLIC_SITE_URL`          | No       | Public URL, used for auth redirects                          |
-
-> Only `NEXT_PUBLIC_*` values reach the browser. The Gemini API key is read from
-> `process.env` inside server code only and is never exposed to the client.
-
-### 4. Set up the database
-
-In Supabase → **SQL Editor → New query**, paste [`supabase/schema.sql`](supabase/schema.sql)
-and run it. This creates the `moves` table and its RLS policies.
-
-### 5. Run
-
-```bash
+# Fill in variables (see .env.example — never commit .env.local)
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:3000](http://localhost:3000). Health check: [http://localhost:3000/health](http://localhost:3000/health).
 
-## Scripts
+### Environment Variables
+
+See [`.env.example`](.env.example):
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | Canonical base URL for sitemap, robots, and OG cards |
+| `NEXT_PUBLIC_SUPABASE_URL` | For DB/Admin | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` (or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) | For DB/Admin | Supabase public client key |
+| `IP_HASH_SALT` | Recommended in prod | Secret salt for SHA-256 IP hashing (rate limiting) |
+| `GEMINI_API_KEY` | Optional | Enables AI narration on top of deterministic estimates |
+| `GEMINI_MODEL` | Optional | Defaults to `gemini-helium` |
+| `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | Optional | Enables Cloudflare Turnstile bot protection on public writes |
+| `NEXT_PUBLIC_ANALYTICS_ENDPOINT` / `NEXT_PUBLIC_ANALYTICS_SITE_ID` | Optional | Enables cookie-free pageview beacons (off when unset) |
+
+## Deploying to Vercel & Supabase
+
+1. Push the repository to GitHub (CI runs lint, typecheck, unit tests, and build via `.github/workflows/ci.yml`).
+2. Run SQL migrations `0001` through `0004` in order in Supabase → **SQL Editor**.
+3. Optionally run `supabase/seed.sql` to populate clearly labeled illustrative rate cards.
+4. Create an admin row (after signing in once via Supabase Auth) so you can access `/admin`:
+   ```sql
+   insert into public.admins (user_id) values ('<your-auth-user-uuid>');
+   ```
+5. In Supabase → **Authentication → URL Configuration**, add your production/Vercel domain to **Redirect URLs**.
+6. Deploy on Vercel with the environment variables above.
+
+## Scripts & Quality Gates
 
 ```bash
-npm run dev         # Start the dev server
-npm run build       # Production build (must pass)
-npm run start       # Run the production build
-npm run lint        # Lint
-npm test            # Vitest: estimate engine, parser, quote verdict
-npm run test:watch  # Vitest in watch mode
+npm run lint           # ESLint
+npm run typecheck      # Strict TypeScript check
+npm run format:check   # Prettier check
+npm test               # Vitest unit tests
+npm run test:coverage  # Vitest with coverage report
+npm run build          # Production Next.js build
+npx playwright test    # Smoke tests (3 core journeys)
 ```
 
-## Project structure
+## Documentation
 
-```
-/app
-  layout.tsx            # Root layout: fonts, theme, header, footer, toaster
-  page.tsx              # Landing page
-  estimate/page.tsx     # Multi-step form + results
-  login/ , signup/      # Auth pages
-  auth/callback/        # OAuth / email confirmation callback
-  dashboard/page.tsx    # Saved estimates
-  moves/[id]/page.tsx   # View a saved estimate & plan
-  api/plan/route.ts     # Server route: estimate + plan (AI with fallback)
-  actions/moves.ts      # Server Actions (save, delete)
-/components
-  ui/                   # shadcn/ui primitives
-  move-form.tsx         # 4-step wizard + free-text describe
-  estimate-result.tsx   # Result card, breakdown, rate card, share/PDF/save
-  quote-checker.tsx     # "Is this quote fair?" range bar + questions
-  plan-markdown.tsx     # Markdown renderer for the plan
-  language-provider / toggle, site-header / footer, theme-toggle, user-nav, auth-form
-/lib
-  supabase/             # Browser, server & middleware clients
-  estimate.ts           # Deterministic cost model + formula + rate card
-  parse.ts              # Rule-based free-text parser (EN / Urdu / Roman Urdu)
-  quote.ts              # Quote verdict + range-bar maths
-  ai.ts                 # Gemini narration with clamp + fallback
-  quote-forensic.ts     # EN/UR/Roman Urdu WhatsApp trap scanner & Shadow Bill
-  i18n.ts               # EN / UR dictionaries + translate()
-  cities.ts, items.ts   # City list + distance, furniture catalogue
-  report.ts             # Share text + PDF export
-/types                  # Shared TypeScript types
-/supabase
-  schema.sql            # Database schema + RLS policies
-```
+- [`docs/case-study.md`](docs/case-study.md) — problem, architectural decisions, trade-offs, next steps
+- [`docs/data-model.md`](docs/data-model.md) — schema, RLS, RPCs, indexes
+- [`docs/business-model.md`](docs/business-model.md) — draft revenue assumptions (editable placeholders)
+- [`docs/adr/`](docs/adr/) — Architecture Decision Records (`0001`–`0005`)
 
-## Database schema (`moves`)
+## Screenshots
 
-| Column           | Type        | Notes                             |
-| ---------------- | ----------- | --------------------------------- |
-| `id`             | uuid        | Primary key                       |
-| `user_id`        | uuid        | → `auth.users(id)`, cascade       |
-| `from_city`      | text        |                                   |
-| `to_city`        | text        |                                   |
-| `move_type`      | text        | 1/2/3 Bedroom, Full House, Office |
-| `items`          | jsonb       | Inventory array                   |
-| `move_date`      | date        |                                   |
-| `estimated_cost` | numeric     |                                   |
-| `cost_breakdown` | jsonb       | Lines, range, factors, source     |
-| `plan`           | text        | Markdown plan                     |
-| `created_at`     | timestamptz | Defaults to `now()`               |
+- _[Add landing & quote scanner screenshot — mobile 375px & desktop 1440px]_
+- _[Add `/estimate` result card showing basis badge & range bar]_
+- _[Add `/cost/[from]-to-[to]` route benchmark page]_
+- _[Add `/admin` moderation console]_
 
-RLS ensures users can only read and write their own rows.
+## Roadmap
 
-## Deploying to Vercel
-
-1. Push the repo to GitHub.
-2. Import it in [Vercel](https://vercel.com/new).
-3. Add the environment variables above under **Project → Settings → Environment
-   Variables**.
-4. Deploy. Add your Vercel domain to Supabase **Redirect URLs**.
-
-`vercel.json` keeps the Next.js preset and API routes working.
-
-## 2-minute demo script
-
-1. **Landing** — open `/` and scroll to **More tools for your move**, or click **Try an example** for an instant Lahore → Islamabad estimate.
-2. **True Cost of a Home (`/true-cost`)** — raise Home A's commute from 4 km to 25 km and watch the winner flip in real time.
-3. **Mover Quote Coach (`/quote-coach`)** — inspect Mover A (verbal, 50% advance) to see the hidden-cost flags, then switch the call script between English, Urdu, and Roman Urdu.
-4. **Room-by-Room Inventory (`/inventory`)** — adjust item counts, toggle Fragile/Dismantle, click **Send counts to Estimate** (prefills via URL hash), and click **Print 1-page handover sheet**.
-5. **Roommate Lab (`/roommates`)** — run 2 people through the 10-question quiz with opposite sleep schedules, view the compatibility matrix, friction compromise, House Agreement, and safety panel.
-6. **Home Hunt Brief (`/home-hunt`)** — enter city/area/budget, open a Google search link in English or Roman Urdu, copy the broker WhatsApp message, and add a flat to your local shortlist.
-7. **Move Day Run Sheet (`/run-sheet`)** — check the auto-loaded move route, tick a step, share on WhatsApp, or print on 1 page.
-8. **Urdu RTL** — click the language toggle in the header on any page to verify full right-to-left Urdu layout.
-
----
-
-Built for Pakistani households.
+- [ ] Distributed rate limiting (Upstash Redis / Supabase counter)
+- [ ] Real-quote calibration across `[N target corridors]`
+- [ ] Automated Lighthouse CI budget checks on PRs
+- [ ] Verified mover booking workflow after pilot learnings

@@ -267,10 +267,25 @@ export function EstimateResult({
               <span className="text-muted-foreground">· ~{Math.round(meta.distanceKm)} km</span>
               <span className="text-muted-foreground">· {formatDate(meta.moveDate)}</span>
             </div>
-            <Badge variant={estimate.source === "ai" ? "accent" : "secondary"} className="gap-1">
-              <Sparkles className="h-3 w-3" />
-              {estimate.source === "ai" ? t("result.source.ai") : t("result.source.model")}
-            </Badge>
+            <div className="flex flex-wrap items-center gap-2">
+              {estimate.basis && (
+                <Badge
+                  variant={
+                    estimate.basis.kind === "real_quotes"
+                      ? "success"
+                      : estimate.basis.kind === "rate_card"
+                        ? "info"
+                        : "warning"
+                  }
+                >
+                  {isUr ? estimate.basis.labelUr : estimate.basis.label}
+                </Badge>
+              )}
+              <Badge variant={estimate.source === "ai" ? "accent" : "secondary"} className="gap-1">
+                <Sparkles className="h-3 w-3" />
+                {estimate.source === "ai" ? t("result.source.ai") : t("result.source.model")}
+              </Badge>
+            </div>
           </div>
 
           {/* HERO: the price range, huge */}
@@ -449,13 +464,13 @@ export function EstimateResult({
           <Separator className="my-6" />
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={handleSave} disabled={saving}>
-              <Save className="h-4 w-4" />
-              {saving
-                ? t("result.saving")
-                : savedId
-                  ? t("result.update")
-                  : t("result.save")}
+            <Button asChild variant="accent">
+              <Link
+                href={`/share-quote?from=${encodeURIComponent(meta.fromCity)}&to=${encodeURIComponent(meta.toCity)}&size=${encodeURIComponent(meta.moveType)}`}
+              >
+                {isUr ? "اپنی اصل قیمت شیئر کریں" : "Share what you paid"}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
             </Button>
             <Button asChild variant="outline">
               <a
@@ -464,7 +479,7 @@ export function EstimateResult({
                 rel="noopener noreferrer"
               >
                 <Share2 className="h-4 w-4" />
-                {t("result.whatsapp")}
+                {isUr ? "وہاٹس ایپ پر شیئر کریں" : "Check my mover's quote (WhatsApp)"}
               </a>
             </Button>
             <Button variant="outline" onClick={() => downloadEstimatePdf(meta)}>
@@ -475,6 +490,16 @@ export function EstimateResult({
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               {copied ? t("result.copied") : t("result.copy")}
             </Button>
+            {isSignedIn && (
+              <Button variant="ghost" onClick={handleSave} disabled={saving}>
+                <Save className="h-4 w-4" />
+                {saving
+                  ? t("result.saving")
+                  : savedId
+                    ? t("result.update")
+                    : t("result.save")}
+              </Button>
+            )}
           </div>
         </CardContent>
       </Card>
